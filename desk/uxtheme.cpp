@@ -38,9 +38,14 @@ void CloseThemeFile(HANDLE theme)
 	if (file->_pbSharableData) UnmapViewOfFile(file->_pbSharableData);
 	if (file->_pbNonSharableData) UnmapViewOfFile(file->_pbNonSharableData);
 	if (ClearTheme && file->_hSharableSection && file->_hNonSharableSection)
+	{
 		ClearTheme(file->_hSharableSection, file->_hNonSharableSection, FALSE);
-	if (file->_hSharableSection) CloseHandle(file->_hSharableSection);
-	if (file->_hNonSharableSection) CloseHandle(file->_hNonSharableSection);
+	}
+	else
+	{
+		if (file->_hSharableSection) CloseHandle(file->_hSharableSection);
+		if (file->_hNonSharableSection) CloseHandle(file->_hNonSharableSection);
+	}
 	free(file);
 }
 

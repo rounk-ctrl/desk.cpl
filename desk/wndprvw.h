@@ -95,13 +95,13 @@ private:
 	// render elements
 	HRESULT _RenderBin();
 	HRESULT _RenderSolidColor();
-	HRESULT _RenderCaption(Gdiplus::Graphics* pGraphics, MYWINDOWINFO wndInfo);
+	HRESULT _RenderCaption(HDC hdc, MYWINDOWINFO wndInfo);
 	HRESULT _RenderCaptionButtons(HDC hdc, MYWINDOWINFO wndInfo);
 	HRESULT _RenderCaptionText(HDC hdc, MYWINDOWINFO wndInfo);
-	HRESULT _RenderScrollbar(Gdiplus::Graphics* pGraphics, MYWINDOWINFO wndInfo);
-	HRESULT _RenderFrame(Gdiplus::Graphics* pGraphics, HTHEME hTheme, MYWINDOWINFO wndInfo);
-	HRESULT _RenderContent(Gdiplus::Graphics* pGraphics, HTHEME hTheme, MYWINDOWINFO wndInfo);
-	HRESULT _RenderMenuBar(Gdiplus::Graphics* pGraphics, MYWINDOWINFO wndInfo);
+	HRESULT _RenderScrollbar(HDC hdc, MYWINDOWINFO wndInfo);
+	HRESULT _RenderFrame(HDC hdc, HTHEME hTheme, MYWINDOWINFO wndInfo);
+	HRESULT _RenderContent(HDC hdc, HTHEME hTheme, MYWINDOWINFO wndInfo);
+	HRESULT _RenderMenuBar(HDC dc, MYWINDOWINFO wndInfo);
 	HRESULT _RenderMenuItem(HDC hdc, RECT* rc, int type);
 	HRESULT _ComposePreview(HBITMAP* pbOut);
 
@@ -130,7 +130,7 @@ private:
 	RECT* _rcBounds;
 	RECT _rcMargin;
 
-	RECT** _parrBounds;
+	RECT(*_parrBounds)[13];
 	RECT* _arrMargins;
 
 	// layer bitmaps, compose all for the final preview

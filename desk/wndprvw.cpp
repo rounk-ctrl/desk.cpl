@@ -1,5 +1,5 @@
 ﻿/* ---------------------------------------------------------
-* Window Preview
+* wndprvw.cpp- Window Preview
 *
 * Responsible for rendering the preview
 *
@@ -51,7 +51,7 @@ CWindowPreview::CWindowPreview(SIZE const& sizePreview, MYWINDOWINFO* pwndInfo, 
 
 	cs_dpi = dpi;
 	_rcBounds = (RECT*)calloc(13, sizeof(RECT));
-	_parrBounds = (RECT**)calloc(_wndInfoCount, sizeof(RECT*));
+	_parrBounds = (RECT(*)[13])calloc(_wndInfoCount, sizeof(RECT[13]));
 	_arrMargins = (RECT*)calloc(_wndInfoCount, sizeof(RECT));
 
 	// keep it loaded
@@ -81,6 +81,9 @@ CWindowPreview::~CWindowPreview()
 		_CleanupUxThemeFile(&_hTheme);
 	}
 
+	free(_parrBounds);
+	free(_rcBounds);
+	free(_arrMargins);
 }
 
 HRESULT CWindowPreview::GetPreviewImage(HBITMAP* pbOut)
@@ -151,6 +154,7 @@ HRESULT CWindowPreview::GetUpdatedPreviewImage(MYWINDOWINFO* pwndInfo, LPVOID hT
 	{
 		BOOL themed = !_fForceClassic && selectedTheme->szMsstylePath != L"(classic)";
 		if (themed && !hTheme) return E_FAIL;
+
 		CloseThemeData(_hWndTheme);
 		CloseThemeData(_hScrlTheme);
 		_hWndTheme = _hScrlTheme = nullptr;
@@ -352,21 +356,25 @@ HRESULT CWindowPreview::_RenderWindow(MYWINDOWINFO wndInfo, int index)
 	_bmpWindows[index] = new Bitmap(RECTWIDTH(wndInfo.wndPos), RECTHEIGHT(wndInfo.wndPos));
 	Graphics* graphics = Gdiplus::Graphics::FromImage(_bmpWindows[index]);
 
-	hr = _RenderFrame(graphics, _hWndTheme, wndInfo);
+	HDC hdc = graphics->GetHDC();
+	RETURN_IF_NULL_ALLOC(hdc);
+
+	hr = _RenderFrame(hdc, _hWndTheme, wndInfo);
 	RETURN_IF_FAILED(hr);
 
-	hr = _RenderCaption(graphics, wndInfo);
+	hr = _RenderCaption(hdc, wndInfo);
 	RETURN_IF_FAILED(hr);
 
-	hr = _RenderContent(graphics, _hWndTheme, wndInfo);
+	hr = _RenderContent(hdc, _hWndTheme, wndInfo);
 	RETURN_IF_FAILED(hr);
 
-	hr = _RenderScrollbar(graphics, wndInfo);
+	hr = _RenderScrollbar(hdc, wndInfo);
 	RETURN_IF_FAILED(hr);
 
-	hr = _RenderMenuBar(graphics, wndInfo);
+	hr = _RenderMenuBar(hdc, wndInfo);
 	RETURN_IF_FAILED(hr);
 
+	graphics->ReleaseHDC(hdc);
 	delete graphics;
 	return hr;
 }
@@ -711,8 +719,7 @@ HRESULT CWindowPreview::_CalculateWindowRects()
 	_rcBounds[12] = _rcBounds[11];
 	OffsetRect(&_rcBounds[12], _rcMargin.right - _marFrame.cxLeftWidth, 0);
 
-	_parrBounds[_iCurrentWnd] = (RECT*)malloc(13 * sizeof(RECT));
-	memcpy(_parrBounds[_iCurrentWnd], _rcBounds, 13 * sizeof(RECT));
+	memcpy(_parrBounds[_iCurrentWnd], _rcBounds, sizeof(RECT[13]));
 	return S_OK;
 }
 
@@ -774,10 +781,9 @@ HRESULT CWindowPreview::_RenderSolidColor()
 	return Ok == graphics.FillRectangle(&backgroundBrush, _rcPreview) ? S_OK : E_FAIL;
 }
 
-HRESULT CWindowPreview::_RenderCaption(Graphics* pGraphics, MYWINDOWINFO wndInfo)
+HRESULT CWindowPreview::_RenderCaption(HDC hdc, MYWINDOWINFO wndInfo)
 {
 	HRESULT hr = S_OK;
-	HDC hdc = pGraphics->GetHDC();
 	RETURN_IF_NULL_ALLOC(hdc);
 
 	FRAMESTATES frameState = wndInfo.wndType == WT_INACTIVE ? FS_INACTIVE : FS_ACTIVE;
@@ -846,7 +852,6 @@ HRESULT CWindowPreview::_RenderCaption(Graphics* pGraphics, MYWINDOWINFO wndInfo
 	hr = _RenderCaptionButtons(hdc, wndInfo);
 	RETURN_IF_FAILED(hr);
 
-	pGraphics->ReleaseHDC(hdc);
 	return hr;
 }
 
@@ -936,12 +941,11 @@ HRESULT CWindowPreview::_RenderCaptionText(HDC hdc, MYWINDOWINFO wndInfo)
 	return hr;
 }
 
-HRESULT CWindowPreview::_RenderScrollbar(Graphics* pGraphics, MYWINDOWINFO wndInfo)
+HRESULT CWindowPreview::_RenderScrollbar(HDC hdc, MYWINDOWINFO wndInfo)
 {
 	HRESULT hr = S_OK;
 	if (wndInfo.wndType != WT_ACTIVE) return hr;
 
-	HDC hdc = pGraphics->GetHDC();
 	int height = _fIsThemed ? max(NcGetSystemMetrics(SM_CYVSCROLL), _sizeScrollbar.cy) : NcGetSystemMetrics(SM_CYVSCROLL);
 
 	// scroll bar background
@@ -972,14 +976,12 @@ HRESULT CWindowPreview::_RenderScrollbar(Graphics* pGraphics, MYWINDOWINFO wndIn
 	_fIsThemed ? DrawThemeBackground(_hScrlTheme, hdc, SBP_ARROWBTN, ABS_DOWNNORMAL, &crc, 0)
 		: NcDrawFrameControl(hdc, &crc, DFC_SCROLL, 2) == TRUE ? S_OK : E_FAIL;
 
-	pGraphics->ReleaseHDC(hdc);
 	return hr;
 }
 
-HRESULT CWindowPreview::_RenderFrame(Graphics* pGraphics, HTHEME hTheme, MYWINDOWINFO wndInfo)
+HRESULT CWindowPreview::_RenderFrame(HDC hdc, HTHEME hTheme, MYWINDOWINFO wndInfo)
 {
 	HRESULT hr = S_OK;
-	HDC hdc = pGraphics->GetHDC();
 	RETURN_IF_NULL_ALLOC(hdc);
 
 	FRAMESTATES frameState = wndInfo.wndType == WT_INACTIVE ? FS_INACTIVE : FS_ACTIVE;
@@ -1037,14 +1039,12 @@ HRESULT CWindowPreview::_RenderFrame(Graphics* pGraphics, HTHEME hTheme, MYWINDO
 		RETURN_IF_FAILED(hr);
 	}
 
-	pGraphics->ReleaseHDC(hdc);
 	return hr;
 }
 
-HRESULT CWindowPreview::_RenderContent(Graphics* pGraphics, HTHEME hTheme, MYWINDOWINFO wndInfo)
+HRESULT CWindowPreview::_RenderContent(HDC hdc, HTHEME hTheme, MYWINDOWINFO wndInfo)
 {
 	HRESULT hr = S_OK;
-	HDC hdc = pGraphics->GetHDC();
 	RETURN_IF_NULL_ALLOC(hdc);
 	BOOL fIsMessageBox = wndInfo.wndType == WT_MESSAGEBOX;
 
@@ -1169,16 +1169,14 @@ HRESULT CWindowPreview::_RenderContent(Graphics* pGraphics, HTHEME hTheme, MYWIN
 		DeleteObject(fon);
 	}
 
-	pGraphics->ReleaseHDC(hdc);
 	return hr;
 }
 
-HRESULT CWindowPreview::_RenderMenuBar(Gdiplus::Graphics* pGraphics, MYWINDOWINFO wndInfo)
+HRESULT CWindowPreview::_RenderMenuBar(HDC dc, MYWINDOWINFO wndInfo)
 {
 	if (wndInfo.wndType != WT_ACTIVE || _fIsThemed) return S_OK;
 	RECT crc = _rcBounds[8];
 	
-	HDC dc = pGraphics->GetHDC();
 	HBRUSH br = NcGetSysColorBrush(COLOR_MENU);
 	FillRect(dc, &crc, br);
 	if (selectedTheme->selectedScheme) DeleteBrush(br);
@@ -1188,7 +1186,6 @@ HRESULT CWindowPreview::_RenderMenuBar(Gdiplus::Graphics* pGraphics, MYWINDOWINF
 	_RenderMenuItem(dc, &crc, 2);
 	_RenderMenuItem(dc, &crc, 3);
 
-	pGraphics->ReleaseHDC(dc);
 	return S_OK;
 }
 
