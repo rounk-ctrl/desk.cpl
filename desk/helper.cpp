@@ -331,9 +331,30 @@ BOOL CreateThemedMetricsScheme(int dpi, void* pTheme)
 		free(selectedTheme->selectedScheme);
 	selectedTheme->selectedScheme = currentData;
 
-	for (int i = 0; i < MAX_COLORS; ++i)
+
+	if (currentITheme)
 	{
-		selectedTheme->selectedScheme->rgb[i] = GetThemeSysColor(hTheme, i);
+		auto themeClass = std::make_unique<CTheme>(currentITheme);
+		int fHighContrast = 0;
+		LPWSTR curStyle = nullptr;
+		if(SUCCEEDED(themeClass->GetHighContrast(&fHighContrast)) && fHighContrast
+			&& SUCCEEDED(themeClass->get_VisualStyle(&curStyle)) && curStyle
+			&& StrCmpI(curStyle, selectedTheme->szMsstylePath.c_str()) == 0)
+		{
+			for (int i = 0; i < MAX_COLORS; ++i)
+			{
+				COLORREF clr;
+				if (SUCCEEDED(themeClass->GetColor(i, &clr)))
+					selectedTheme->selectedScheme->rgb[i] = clr;
+			}
+		}
+		else
+		{
+			for (int i = 0; i < MAX_COLORS; ++i)
+			{
+				selectedTheme->selectedScheme->rgb[i] = GetThemeSysColor(hTheme, i);
+			}
+		}
 	}
 	 
 	GetThemeSysFont(hTheme, TMT_CAPTIONFONT, &selectedTheme->selectedScheme->ncm.lfCaptionFont);

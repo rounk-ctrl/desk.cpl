@@ -448,6 +448,10 @@ BOOL CBackgroundDlgProc::OnSetActive()
 {
 	selectionPicker = false;
 	_UpdateButtonBmp();
+
+	if (selectedTheme->newColor != 0xB0000000)
+		_UpdatePreview(UPDATE_SOLIDCLR);
+
 	if (!selectedTheme->customWallpaperSelection && !fWallpaperApply)
 	{
 		AddMissingWallpapers();
