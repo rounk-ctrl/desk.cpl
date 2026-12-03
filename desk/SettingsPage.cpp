@@ -4,6 +4,37 @@
 #include "desk.h"
 #include "ThemeChngDlg.h"
 
+LRESULT CALLBACK MonPreviewSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR dwRefData)
+{
+	CSettingsDlgProc* pSettingsDlgProc = (CSettingsDlgProc*)dwRefData;
+	if (msg == WM_LBUTTONDOWN)
+	{
+		POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+		pSettingsDlgProc->OnPreviewClick(pt);
+
+		return 0;
+	}
+	return DefSubclassProc(hwnd, msg, wParam, lParam);
+}
+
+void CSettingsDlgProc::OnPreviewClick(POINT pt)
+{
+	if (_pMonPreview)
+	{
+		int index;
+		if (SUCCEEDED(_pMonPreview->HitTest(pt, &index)) && index != -1)
+		{
+			ComboBox_SetCurSel(_cmbMonitors, index);
+			_iSelMonitor = ComboBox_GetCurSel(_cmbMonitors);
+
+			_GetAllModes();
+			_BuildColorList();
+			_UpdateMonitorCheckboxes();
+			_UpdateMonitorPreview();
+		}
+	}
+}
+
 BOOL CSettingsDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
 {
 	_cmbMonitors = GetDlgItem(1800);
@@ -15,9 +46,16 @@ BOOL CSettingsDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOO
 	_trackResolution = GetDlgItem(1808);
 	_cmbColors = GetDlgItem(1807);
 	_clrPreview = GetDlgItem(1813);
-	
+
+	SetWindowSubclass(_mulMonPreview, MonPreviewSubclassProc, 0, (DWORD_PTR)this);
+
 	_GetDisplayMonitors();
 	_SelectCurrentMonitor();
+	_BuildMonitorList();
+
+	_iSelMonitor = max(0, ComboBox_GetCurSel(_cmbMonitors));
+	_UpdateMonitorPreview();
+	_UpdateMonitorCheckboxes();
 	_GetAllModes();
 	_BuildColorList();
 	return 0;
@@ -45,24 +83,37 @@ LRESULT CSettingsDlgProc::OnHScroll(UINT uMsg, WPARAM wParam, LPARAM lParam, BOO
 	return 0;
 }
 
+BOOL CSettingsDlgProc::OnMonitorChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
+{
+	printf("hi");
+	_iSelMonitor = ComboBox_GetCurSel(_cmbMonitors);
+
+	_GetAllModes();
+	_BuildColorList();
+	_UpdateMonitorCheckboxes();
+	_UpdateMonitorPreview();
+	return 0;
+}
+
 BOOL CSettingsDlgProc::OnApply()
 {
 	int pos = (int)SendMessage(_trackResolution, TBM_GETPOS, 0, 0);
 	RESINFO info = _arrResInfo[pos];
 
 	printf("%d x %d\n", info.width, info.height);
+	LPCWSTR devName = (LPCWSTR)ComboBox_GetItemData(_cmbMonitors, ComboBox_GetCurSel(_cmbMonitors));
 
-	DEVMODE dm;
+	DEVMODE dm = {};
 	dm.dmSize = sizeof(dm);
 	dm.dmPelsWidth = info.width;
 	dm.dmPelsHeight = info.height;
 	dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
 
-	if (info.width != _currentResInfo.width && info.height != _currentResInfo.height)
+	if (info.width != _currentResInfo.width || info.height != _currentResInfo.height)
 	{
-		if (ChangeDisplaySettings(&dm, CDS_TEST) == DISP_CHANGE_SUCCESSFUL)
+		if (ChangeDisplaySettingsEx(devName, &dm, NULL, CDS_TEST, NULL) == DISP_CHANGE_SUCCESSFUL)
 		{
-			ChangeDisplaySettings(&dm, 0);
+			ChangeDisplaySettingsEx(devName, &dm, NULL, 0, NULL);
 
 			CThemeChngDlg dlg;
 			if (dlg.DoModal() == 1)
@@ -79,6 +130,9 @@ BOOL CSettingsDlgProc::OnApply()
 			}
 		}
 	}
+
+	_BuildMonitorList();
+	_UpdateMonitorPreview();
 	return 0;
 }
 
@@ -158,7 +212,7 @@ void CSettingsDlgProc::_SelectCurrentMonitor()
 	POINT pt;
 	GetCursorPos(&pt);
 	HMONITOR hMon = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
-	
+
 	MONITORINFOEX mi = { sizeof(mi) };
 	GetMonitorInfo(hMon, &mi);
 
@@ -168,7 +222,7 @@ void CSettingsDlgProc::_SelectCurrentMonitor()
 		::ShowWindow(_cmbMonitors, SW_HIDE);
 		::ShowWindow(_chkExtend, SW_HIDE);
 		::ShowWindow(_chkPrimary, SW_HIDE);
-		::ShowWindow(_mulMonPreview, SW_HIDE);
+		//::ShowWindow(_mulMonPreview, SW_HIDE);
 
 		ComboBox_SetCurSel(_cmbMonitors, 0);
 		int leng = ComboBox_GetLBTextLen(_cmbMonitors, 0);
@@ -189,6 +243,7 @@ void CSettingsDlgProc::_SelectCurrentMonitor()
 			if (StrCmpI(data, mi.szDevice) == 0)
 			{
 				ComboBox_SetCurSel(_cmbMonitors, i);
+				_iDefMonitor = i;
 			}
 		}
 	}
@@ -206,6 +261,7 @@ bool Compare(const RESINFO& a, const RESINFO& b)
 void CSettingsDlgProc::_GetAllModes()
 {
 	_arrResInfo.clear();
+	_arrSupportedBpp.clear();
 
 	int index = ComboBox_GetCurSel(_cmbMonitors);
 	LPCWSTR data = (LPCWSTR)ComboBox_GetItemData(_cmbMonitors, index);
@@ -262,6 +318,7 @@ void CSettingsDlgProc::_SetTrackbarModes(int modenum)
 
 void CSettingsDlgProc::_BuildColorList()
 {
+	ComboBox_ResetContent(_cmbColors);
 	std::sort(_arrSupportedBpp.begin(), _arrSupportedBpp.end());
 
 	COLORMODES modes{};
@@ -309,7 +366,7 @@ void CSettingsDlgProc::_UpdateColorPreview()
 {
 	int index = ComboBox_GetCurSel(_cmbColors);
 	int bpp = (int)ComboBox_GetItemData(_cmbColors, index);
-	
+
 	int img = 120;
 	switch (bpp)
 	{
@@ -345,4 +402,55 @@ void CSettingsDlgProc::_SelectCurrentResolution()
 			break;
 		}
 	}
+}
+
+void CSettingsDlgProc::_UpdateMonitorPreview()
+{
+	if (!_pMonPreview)
+		_pMonPreview = Microsoft::WRL::Make<CMonitorPreview>(GetClientSIZE(_mulMonPreview), GetDpiForWindow(m_hWnd));
+
+	HBITMAP bmp = nullptr;
+	if (SUCCEEDED(_pMonPreview->GetUpdatedPreviewImage(_monitors.data(), (int)_monitors.size(), _iSelMonitor, &bmp)))
+		SetBitmap(_mulMonPreview, bmp);
+}
+
+void CSettingsDlgProc::_BuildMonitorList()
+{
+	_monitors.clear();
+
+	int count = ComboBox_GetCount(_cmbMonitors);
+	for (int i = 0; i < count; ++i)
+	{
+		LPCWSTR devName = (LPCWSTR)ComboBox_GetItemData(_cmbMonitors, i);	// set in _GetDisplayMonitors
+
+		DEVMODE dm = {};
+		dm.dmSize = sizeof(dm);
+
+		MONITORENTRY entry = {};
+		entry.number = i + 1;
+		entry.fAttached = TRUE;
+		if (EnumDisplaySettings(devName, ENUM_CURRENT_SETTINGS, &dm))
+		{
+			entry.rcDesktop = { dm.dmPosition.x, dm.dmPosition.y,
+				dm.dmPosition.x + (LONG)dm.dmPelsWidth, dm.dmPosition.y + (LONG)dm.dmPelsHeight };
+		}
+		else
+		{
+			entry.rcDesktop = { 0, 0, 800, 600 };
+		}
+		_monitors.push_back(entry);
+	}
+}
+
+void CSettingsDlgProc::_UpdateMonitorCheckboxes()
+{
+	if (_iSelMonitor < 0 || _iSelMonitor >= (int)_monitors.size()) return;
+	const MONITORENTRY& m = _monitors[_iSelMonitor];
+
+	BOOL fPrimary = ComboBox_GetCurSel(_cmbMonitors) == _iDefMonitor;
+	Button_SetCheck(_chkPrimary, fPrimary);
+	Button_SetCheck(_chkExtend, m.fAttached);
+
+	::EnableWindow(_chkPrimary, !fPrimary);
+	::EnableWindow(_chkExtend, !fPrimary);
 }

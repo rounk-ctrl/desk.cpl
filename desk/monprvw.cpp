@@ -1,0 +1,140 @@
+#include "pch.h"
+#include "monprvw.h"
+#include "helper.h"
+
+using namespace Gdiplus;
+
+#define ADJUSTDPI(x) MulDiv(x, _dpiWindow, 96)
+
+// fix
+static const Color CLR_BACK(SPLIT_COLORREF(GetSysColor(COLOR_APPWORKSPACE)));
+static const Color CLR_FILL(0, 84, 166);
+static const Color CLR_DETACHED(170, 200, 240);
+static const Color CLR_TEXT(255, 255, 255);
+static const Color CLR_FRAME(58, 110, 197);		// selection outline
+
+CMonitorPreview::CMonitorPreview(SIZE const& sizePreview, int dpi)
+{
+	_sizePreview = sizePreview;
+	_dpiWindow = dpi;
+}
+
+HRESULT CMonitorPreview::GetPreviewImage(HBITMAP* pbOut)
+{
+	_CalculateLayout();
+	return _ComposePreview(pbOut);
+}
+
+HRESULT CMonitorPreview::GetUpdatedPreviewImage(const MONITORENTRY* pEntries, int cEntries, int iSelected, HBITMAP* pbOut)
+{
+	*pbOut = nullptr;
+	if (pEntries && cEntries >= 0) _entries.assign(pEntries, pEntries + cEntries);
+	_iSelected = iSelected;
+
+	return GetPreviewImage(pbOut);
+}
+
+HRESULT CMonitorPreview::HitTest(POINT pt, int* piIndex)
+{
+	*piIndex = -1;
+	for (int i = (int)_rcIcons.size() - 1; i >= 0; --i)	// topmost first
+	{
+		if (_rcIcons[i].Contains(pt.x, pt.y))
+		{
+			*piIndex = i;
+			return S_OK;
+		}
+	}
+	return S_FALSE;
+}
+
+HRESULT CMonitorPreview::_CalculateLayout()
+{
+	_rcIcons.clear();
+	if (_entries.empty()) return S_OK;
+
+	RECT rcAll = _entries[0].rcDesktop;
+	int maxMonH = 1;
+	for (const auto& e : _entries)
+	{
+		UnionRect(&rcAll, &rcAll, &e.rcDesktop);
+		maxMonH = max(maxMonH, (int)RECTHEIGHT(e.rcDesktop));
+	}
+
+	const int pad = ADJUSTDPI(10);
+	float scale = min((float)(_sizePreview.cx - 2 * pad) / RECTWIDTH(rcAll),
+		(float)(_sizePreview.cy - 2 * pad) / RECTHEIGHT(rcAll));
+
+	// dont let a single monitor fill the whole preview
+	scale = min(scale, (_sizePreview.cy * 0.5f) / maxMonH);
+
+	float offX = (_sizePreview.cx - RECTWIDTH(rcAll) * scale) / 2 - rcAll.left * scale;
+	float offY = (_sizePreview.cy - RECTHEIGHT(rcAll) * scale) / 2 - rcAll.top * scale;
+
+	for (const auto& e : _entries)
+	{
+		Rect rc((int)(e.rcDesktop.left * scale + offX), (int)(e.rcDesktop.top * scale + offY),
+			(int)(RECTWIDTH(e.rcDesktop) * scale), (int)(RECTHEIGHT(e.rcDesktop) * scale));
+
+		// gap
+		rc.Inflate(-ADJUSTDPI(3), -ADJUSTDPI(3));
+		if (rc.Width < 1) rc.Width = 1;
+		if (rc.Height < 1) rc.Height = 1;
+
+		_rcIcons.push_back(rc);
+	}
+	return S_OK;
+}
+
+HRESULT CMonitorPreview::_ComposePreview(HBITMAP* pbOut)
+{
+	if (_sizePreview.cx <= 0 || _sizePreview.cy <= 0) return E_FAIL;
+	Bitmap bmp(GETSIZE(_sizePreview), PixelFormat32bppARGB);
+	Graphics g(&bmp);
+	g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
+	g.Clear(CLR_BACK);
+
+	StringFormat fmt;
+	fmt.SetAlignment(StringAlignmentCenter);
+	fmt.SetLineAlignment(StringAlignmentCenter);
+
+	for (size_t i = 0; i < _rcIcons.size(); ++i)
+	{
+		const Rect& rc = _rcIcons[i];
+		const MONITORENTRY& e = _entries[i];
+		BOOL fSel = (int)i == _iSelected;
+
+		if (e.fAttached)
+		{
+			if (fSel)	// extra blue outline, drawn outside the white border
+			{
+				Rect rcFrame = rc;
+				rcFrame.Inflate(ADJUSTDPI(4), ADJUSTDPI(4));
+				SolidBrush frame(CLR_FRAME);
+				g.FillRectangle(&frame, rcFrame);
+			}
+
+			SolidBrush fill(CLR_FILL);
+			g.FillRectangle(&fill, rc);
+
+			Pen white(CLR_TEXT, 1.0f);
+			g.DrawRectangle(&white, rc.X, rc.Y, rc.Width - 1, rc.Height - 1);
+		}
+		else
+		{
+			Pen dotted(CLR_DETACHED, 1.0f);
+			dotted.SetDashStyle(DashStyleDot);
+			g.DrawRectangle(&dotted, rc.X, rc.Y, rc.Width - 1, rc.Height - 1);
+		}
+
+		WCHAR text[12];
+		StringCchPrintf(text, ARRAYSIZE(text), L"%d", e.number);
+		if (rc.Height < 8) continue;
+
+		Font font(L"Tahoma", rc.Height * 0.5f, FontStyleBold, UnitPixel);
+		SolidBrush txt(e.fAttached ? CLR_TEXT : CLR_DETACHED);
+		g.DrawString(text, -1, &font, RectF((REAL)rc.X, (REAL)rc.Y, (REAL)rc.Width, (REAL)rc.Height), &fmt, &txt);
+	}
+
+	return bmp.GetHBITMAP(Color(0, 0, 0), pbOut) == Ok ? S_OK : E_FAIL;
+}

@@ -84,6 +84,9 @@
     <ClInclude Include="wndprvw.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="monprvw.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="dllmain.cpp">
@@ -141,6 +144,9 @@
       <Filter>Dialogs</Filter>
     </ClCompile>
     <ClCompile Include="thmfile.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="monprvw.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

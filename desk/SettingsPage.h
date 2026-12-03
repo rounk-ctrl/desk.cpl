@@ -1,5 +1,6 @@
 #pragma once
 #include "pch.h"
+#include "monprvw.h"
 
 typedef struct
 {
@@ -30,16 +31,19 @@ class CSettingsDlgProc
 {
 public:
 	enum { IDD = IDD_SETTINGSDLG };
+	void OnPreviewClick(POINT pt);
 
 private:
 	BEGIN_MSG_MAP(CSettingsDlgProc)
 		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
 		MESSAGE_HANDLER(WM_HSCROLL, OnHScroll)
+		COMMAND_HANDLER(1800, CBN_SELCHANGE, OnMonitorChange)
 		CHAIN_MSG_MAP(WTL::CPropertyPageImpl<CSettingsDlgProc>)
 	END_MSG_MAP()
 
 	BOOL OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
 	LRESULT OnHScroll(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
+	BOOL OnMonitorChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnApply();
 
 
@@ -50,6 +54,9 @@ private:
 	void _BuildColorList();
 	void _UpdateColorPreview();
 	void _SelectCurrentResolution();
+	void _UpdateMonitorPreview();
+	void _BuildMonitorList();
+	void _UpdateMonitorCheckboxes();
 
 	HWND _cmbMonitors;
 	HWND _textDisplay;
@@ -63,4 +70,8 @@ private:
 	std::vector<RESINFO> _arrResInfo;
 	std::vector<DWORD> _arrSupportedBpp;
 	CURRENT_RESINFO _currentResInfo;
+	Microsoft::WRL::ComPtr<CMonitorPreview> _pMonPreview;
+	std::vector<MONITORENTRY> _monitors;
+	int _iSelMonitor = 0;
+	int _iDefMonitor = 0;
 };

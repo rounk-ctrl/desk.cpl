@@ -303,6 +303,7 @@
     <ClInclude Include="resource.h" />
     <ClInclude Include="helper.h" />
     <ClInclude Include="ScreensaverPage.h" />
+    <ClInclude Include="monprvw.h" />
     <ClInclude Include="SettingsPage.h" />
     <ClInclude Include="theme.h" />
     <ClInclude Include="ThemeChngDlg.h" />
@@ -332,6 +333,7 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release-Vista|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="ScreensaverPage.cpp" />
+    <ClCompile Include="monprvw.cpp" />
     <ClCompile Include="SettingsPage.cpp" />
     <ClCompile Include="ThemeChngDlg.cpp" />
     <ClCompile Include="ThemesPage.cpp" />
