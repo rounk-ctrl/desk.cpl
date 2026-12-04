@@ -475,20 +475,15 @@ BOOL CBackgroundDlgProc::OnSetActive()
 #pragma region ListView helpers
 int CBackgroundDlgProc::AddItem(HWND hListView, int rowIndex, LPCWSTR text)
 {
-	if (text)
-	{
-		// gimmick
-		SHFILEINFO sh{};
-		SHGetFileInfo(text, FILE_ATTRIBUTE_NORMAL, &sh, sizeof(SHFILEINFO), SHGFI_ICON);
-		ImageList_AddIcon(hml, sh.hIcon);
-	}
+	int img = 0;
+	if (text && rowIndex > 0) img = _GetIconIndex(PathFindExtension(text));
 
 	// why is winapi so ass
 	LVITEM lvItem = { 0 };
 	lvItem.mask = LVIF_TEXT | LVIF_PARAM | LVIF_IMAGE;
 	lvItem.iItem = rowIndex;
 	lvItem.iSubItem = 0;
-	lvItem.iImage = rowIndex;
+	lvItem.iImage = img;
 	lvItem.pszText = (LPWSTR)PathFindFileName(text);
 	lvItem.lParam = (LPARAM)StrDup(text);
 
@@ -585,4 +580,28 @@ void CBackgroundDlgProc::_UpdatePreview(UINT uFlags)
 		pWndPreview->GetUpdatedPreviewImage(nullptr, nullptr, &bmp, uFlags);
 	}
 	SetBitmap(hBackPreview, bmp);
+}
+
+int CBackgroundDlgProc::_GetIconIndex(LPCWSTR ext)
+{
+	int index = -1;
+	for (int i = 0; i < _cIconCache; ++i)
+	{
+		if (StrCmpI(_iconCache[i].ext, ext) == 0) return _iconCache[i].index;
+	}
+
+	SHFILEINFO sh{};
+	SHGetFileInfo(ext, FILE_ATTRIBUTE_NORMAL, &sh, sizeof(sh), SHGFI_ICON | SHGFI_SMALLICON | SHGFI_USEFILEATTRIBUTES);
+	if (sh.hIcon)
+	{
+		index = ImageList_AddIcon(hml, sh.hIcon);
+		if (sh.hIcon) DestroyIcon(sh.hIcon);
+
+		if (_cIconCache < ARRAYSIZE(_iconCache))
+		{
+			StringCchCopy(_iconCache[_cIconCache].ext, ARRAYSIZE(_iconCache[_cIconCache].ext), ext);
+			_iconCache[_cIconCache++].index = index;
+		}
+	}
+	return index;
 }

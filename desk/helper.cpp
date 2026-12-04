@@ -35,40 +35,45 @@ COLORREF GetDeskopColor()
 	return clr;
 }
 
+static inline BOOL IsDotEntry(LPCWSTR name)
+{
+	return name[0] == L'.' && (name[1] == L'\0' || (name[1] == L'.' && name[2] == L'\0'));
+}
 
-void EnumDir(LPCWSTR directory, LPCWSTR* extensions, int cExtensions, std::vector<LPWSTR>& vec, BOOL fEnumChildDirs)
+void EnumDir(LPCWSTR directory, LPCWSTR* extensions, int cExtensions, std::vector<LPWSTR>& vec, BOOL fEnumChildDirs, LPCWSTR pszPattern)
 {
 	WCHAR path[MAX_PATH];
-	StringCchPrintf(path, ARRAYSIZE(path), L"%s\\*", directory);
+	StringCchPrintf(path, ARRAYSIZE(path), L"%s\\%s", directory, fEnumChildDirs ? L"*" : pszPattern);
 
 	WIN32_FIND_DATAW data = { 0 };
 	// FindExInfoBasic is faster?? according to msdn
 	HANDLE hFind = FindFirstFileEx(path, FindExInfoBasic, &data, FindExSearchNameMatch, NULL, 0);
 	if (hFind == INVALID_HANDLE_VALUE) return;
 
-	do
+	do 
 	{
-		if (lstrcmp(data.cFileName, L"."))
-		{
-			if (lstrcmp(data.cFileName, L".."))
-			{
-				WCHAR fullPath[MAX_PATH];
-				StringCchPrintf(fullPath, ARRAYSIZE(fullPath), L"%s\\%s", directory, data.cFileName);
+		if (IsDotEntry(data.cFileName)) continue;
 
-				if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY && fEnumChildDirs)
-				{
-					EnumDir(fullPath, extensions, cExtensions, vec, fEnumChildDirs);
-				}
-				else
-				{
-					for (int i = 0; i < cExtensions; ++i)
-					{
-						if (lstrcmp(PathFindExtension(data.cFileName), extensions[i]) == 0)
-						{
-							vec.push_back(_wcsdup(fullPath));
-						}
-					}
-				}
+		WCHAR fullPath[MAX_PATH];
+
+		if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+		{
+			if (!fEnumChildDirs) continue;
+
+			StringCchPrintf(fullPath, ARRAYSIZE(fullPath), L"%s\\%s", directory, data.cFileName);
+			EnumDir(fullPath, extensions, cExtensions, vec, fEnumChildDirs, pszPattern);
+			continue;
+		}
+
+		// look up the extension once, and only build the full path for files we keep
+		LPCWSTR ext = PathFindExtension(data.cFileName);
+		for (int i = 0; i < cExtensions; ++i)
+		{
+			if (StrCmpIW(ext, extensions[i]) == 0)
+			{
+				StringCchPrintf(fullPath, ARRAYSIZE(fullPath), L"%s\\%s", directory, data.cFileName);
+				vec.push_back(_wcsdup(fullPath));
+				break;
 			}
 		}
 	} while (FindNextFileW(hFind, &data));

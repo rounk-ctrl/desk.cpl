@@ -19,12 +19,11 @@ extern "C" NTSTATUS NTAPI NtOpenSection(
 
 void _TerminateProcess(PROCESS_INFORMATION& hp);
 COLORREF GetDeskopColor();
-void EnumDir(LPCWSTR directory, LPCWSTR* extensions, int cExtensions, std::vector<LPWSTR>& vec, BOOL fEnumChildDirs);
+void EnumDir(LPCWSTR directory, LPCWSTR* extensions, int cExtensions, std::vector<LPWSTR>& vec, BOOL fEnumChildDirs, LPCWSTR pszPattern = L"*");
 void FreeBitmap(Gdiplus::Bitmap** bmp);
 HRESULT DrawBitmapIfNotNull(Gdiplus::Bitmap* bmp, Gdiplus::Graphics* graph, Gdiplus::Rect rect);
 HTHEME OpenNcThemeData(LPVOID file, LPCWSTR pszClassList);
 BOOL IsClassicThemeEnabled();
-char* trim(char* s);
 wchar_t* strCut(wchar_t* s, const wchar_t* pattern);
 void ScaleLogFont(LOGFONT& lf, int dpi);
 void ScaleNonClientMetrics(NONCLIENTMETRICS& ncm, int dpi);

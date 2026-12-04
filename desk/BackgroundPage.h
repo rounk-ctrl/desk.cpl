@@ -62,4 +62,10 @@ private:
     BOOL fRestoringSlideshow = FALSE;
     std::vector<LPWSTR> slideshowWallpapers;
     Microsoft::WRL::ComPtr<IWindowPreview> pWndPreview;
+
+    // icon cache
+    struct ICONCACHE { WCHAR ext[16]; int index; };
+    ICONCACHE _iconCache[16] = {};
+    int _cIconCache = 0;
+    int _GetIconIndex(LPCWSTR ext);
 };

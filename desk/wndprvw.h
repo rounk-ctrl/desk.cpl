@@ -119,6 +119,7 @@ private:
 	BOOL _fForceClassic;
 	int _dpiWindow;
 	SIZE _sizeScrollbar;
+	WCHAR _szWallpaperLoaded[MAX_PATH];
 
 	Gdiplus::Rect _rcPreview;
 	Gdiplus::Rect _rcBin;

@@ -381,10 +381,13 @@ HRESULT CWindowPreview::_RenderWindow(MYWINDOWINFO wndInfo, int index)
 
 HRESULT CWindowPreview::_RenderWallpaper()
 {
-	HRESULT hr = S_OK;
+	LPCWSTR path = selectedTheme->wallpaperPath.c_str();
+	if (_bmpWallpaper && StrCmpI(_szWallpaperLoaded, path) == 0) return S_OK;
+
 	FreeBitmap(&_bmpWallpaper);
-	_bmpWallpaper = Bitmap::FromFile(selectedTheme->wallpaperPath.c_str(), FALSE);
-	return hr;
+	_bmpWallpaper = Bitmap::FromFile(path, FALSE);
+	StringCchCopy(_szWallpaperLoaded, ARRAYSIZE(_szWallpaperLoaded), path);
+	return S_OK;
 }
 
 HRESULT CWindowPreview::_AdjustAndDrawWallpaper(Gdiplus::Graphics* pGraphics, Gdiplus::Rect rc)
