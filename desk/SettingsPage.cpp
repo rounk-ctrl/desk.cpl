@@ -4,6 +4,57 @@
 #include "desk.h"
 #include "ThemeChngDlg.h"
 
+EXTERN_C IMAGE_DOS_HEADER __ImageBase;
+static const WCHAR szIdentifyClass[] = L"MonitorIdentifyWnd";
+static LRESULT CALLBACK IdentifyWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+	switch (msg)
+	{
+	case WM_CREATE:
+		SetTimer(hwnd, 1, 3000, NULL);
+		return 0;
+
+	case WM_TIMER:
+		DestroyWindow(hwnd);
+		return 0;
+
+	case WM_ERASEBKGND:
+		return 1;
+
+	case WM_PAINT:
+	{
+		PAINTSTRUCT ps;
+		HDC hdc = BeginPaint(hwnd, &ps);
+
+		RECT rc;
+		GetClientRect(hwnd, &rc);
+
+		WCHAR text[12];
+		StringCchPrintf(text, ARRAYSIZE(text), L"%d", (int)GetWindowLongPtr(hwnd, GWLP_USERDATA));
+
+		HFONT font = CreateFont(-(rc.bottom * 9/10), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+			OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Arial");
+		HGDIOBJ old = SelectObject(hdc, font);
+
+		SetBkMode(hdc, TRANSPARENT);
+		SetTextColor(hdc, RGB(255, 255, 255));
+
+		TEXTMETRIC tm;
+		GetTextMetrics(hdc, &tm);
+		int capH = (tm.tmHeight - tm.tmInternalLeading) * 716 / 1000;
+
+		SetTextAlign(hdc, TA_CENTER | TA_BASELINE);
+		TextOut(hdc, rc.right / 2, rc.bottom / 2 + capH / 2, text, lstrlen(text));
+
+		SelectObject(hdc, old);
+		DeleteObject(font);
+		EndPaint(hwnd, &ps);
+		return 0;
+	}
+	}
+	return DefWindowProc(hwnd, msg, wParam, lParam);
+}
+
 LRESULT CALLBACK MonPreviewSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR dwRefData)
 {
 	CSettingsDlgProc* pSettingsDlgProc = (CSettingsDlgProc*)dwRefData;
@@ -91,6 +142,36 @@ BOOL CSettingsDlgProc::OnMonitorChange(UINT code, UINT id, HWND hWnd, BOOL& bHan
 	_LoadMonitorModes();
 	_UpdateMonitorCheckboxes();
 	_UpdateMonitorPreview();
+	return 0;
+}
+
+BOOL CSettingsDlgProc::OnIdentify(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
+{
+	HINSTANCE hInst = (HINSTANCE)&__ImageBase;
+
+	WNDCLASSEX wc = { sizeof(wc) };
+	wc.lpfnWndProc = IdentifyWndProc;
+	wc.hInstance = hInst;
+	wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+	wc.lpszClassName = szIdentifyClass;
+	RegisterClassEx(&wc);
+
+	for (size_t i = 0; i < _monitors.size(); ++i)
+	{
+		if (!_monitors[i].fAttached) continue;
+
+		const RECT& rc = _monitors[i].rcDesktop;
+
+		HWND wnd = CreateWindowEx(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+			szIdentifyClass, L"", WS_POPUP,
+			rc.left, rc.top, RECTWIDTH(rc), RECTHEIGHT(rc),
+			m_hWnd, NULL, hInst, NULL);
+		if (!wnd) continue;
+
+		SetLayeredWindowAttributes(wnd, RGB(0, 0, 0), 0, LWA_COLORKEY);
+		::SetWindowLongPtr(wnd, GWLP_USERDATA, _monitors[i].number);
+		::ShowWindow(wnd, SW_SHOWNOACTIVATE);
+	}
 	return 0;
 }
 
