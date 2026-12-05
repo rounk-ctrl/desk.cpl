@@ -20,11 +20,11 @@ LRESULT CALLBACK PreviewSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
 // I SHALL CLEAN THIS
 void CAppearanceDlgBox::OnPreviewClick(POINT pt)
 {
+	int index = 6;
+
 	Microsoft::WRL::ComPtr<IWindowMetrics> pMetrics;
 	pWndPreview.As(&pMetrics);
 	//printf("%d,%d; x:%d, y:%d, cx:%d, cy:%d\n", pt.x, pt.y, rc.left, rc.top, rc.right, rc.bottom);
-
-	int index = 6;
 
 	RECT rc;
 	pMetrics->GetBoundingRect(0, -1, &rc);

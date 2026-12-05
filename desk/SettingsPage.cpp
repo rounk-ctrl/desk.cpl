@@ -149,7 +149,7 @@ void CSettingsDlgProc::_GetDisplayMonitors()
 			bool found = false;
 			char monitorName[14] = { 0 };
 
-			DISPLAY_DEVICE ddMon;
+			DISPLAY_DEVICE ddMon = {};
 			ddMon.cb = sizeof(ddMon);
 			for (int j = 0; EnumDisplayDevices(dev.DeviceName, j, &ddMon, EDD_GET_DEVICE_INTERFACE_NAME); ++j)
 			{
@@ -172,7 +172,7 @@ void CSettingsDlgProc::_GetDisplayMonitors()
 					value = (BYTE*)malloc(dwSize);
 					hr = RegGetValue(key, NULL, L"EDID", RRF_RT_REG_BINARY, NULL, value, &dwSize);
 
-					for (DWORD i = 0; i < dwSize - 5; i++)
+					for (DWORD i = 0; i + 18 <= dwSize; i++)
 					{
 						// https://en.wikipedia.org/wiki/Extended_Display_Identification_Data#Monitor_Descriptors
 
@@ -185,14 +185,20 @@ void CSettingsDlgProc::_GetDisplayMonitors()
 							monitorName[13] = '\0';
 
 							StrTrimA(monitorName, " ");
-							free(value);
 							break;
 						}
 					}
+					free(value);
 				}
-				WCHAR* wideName = CA2W(monitorName);
+
+				DISPLAY_DEVICE ddName;
+				ddName.cb = sizeof(ddName);
+				EnumDisplayDevices(dev.DeviceName, j, &ddName, 0);
+
+				CA2W wideName(monitorName);
 				WCHAR name[256] = {};
-				StringCchPrintf(name, ARRAYSIZE(name), L"%d. %s on %s", count, found ? wideName : ddMon.DeviceString, dev.DeviceString);
+				StringCchPrintf(name, ARRAYSIZE(name), L"%d. %s on %s", count,
+					found ? (LPCWSTR)wideName : ddName.DeviceString, dev.DeviceString);
 
 				int index = ComboBox_AddString(_cmbMonitors, name);
 				ComboBox_SetItemData(_cmbMonitors, index, StrDup(dev.DeviceName));	// used to find current monitor later 
