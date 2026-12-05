@@ -6,6 +6,8 @@ struct MONITORENTRY
 	RECT rcDesktop;		// monitor rect in virtual desktop coords
 	int  number;		// number drawn on the icon (1-based)
 	BOOL fAttached;		// attached to desktop -> solid icon, otherwise dotted
+	int  pendingW = 0;	// resolution picked on the trackbar but not applied yet, 0 = no change
+	int  pendingH = 0;
 };
 
 MIDL_INTERFACE("F9D3DC81-7F35-46B0-95E0-158BEBE4B3AF")
@@ -34,6 +36,7 @@ public:
 private:
 	HRESULT _CalculateLayout();
 	HRESULT _ComposePreview(HBITMAP* pbOut);
+	void _ApplyPendingSizes();
 
 	SIZE _sizePreview;
 	int _dpiWindow;

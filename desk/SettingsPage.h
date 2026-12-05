@@ -16,6 +16,14 @@ typedef struct
 	DWORD bpp;
 } CURRENT_RESINFO;
 
+struct MONITORRES
+{
+	std::vector<RESINFO> modes;
+	std::vector<DWORD> bpps;
+	CURRENT_RESINFO current;
+	int selected = 0;
+};
+
 enum COLORMODES
 {
 	E4_BIT = 1 << 0,
@@ -53,7 +61,8 @@ private:
 	void _SetTrackbarModes(int modenum);
 	void _BuildColorList();
 	void _UpdateColorPreview();
-	void _SelectCurrentResolution();
+	void _LoadMonitorModes();
+	int _FindModeIndex(const MONITORRES& mon, DWORD w, DWORD h);
 	void _UpdateMonitorPreview();
 	void _BuildMonitorList();
 	void _UpdateMonitorCheckboxes();
@@ -67,9 +76,7 @@ private:
 	HWND _trackResolution;
 	HWND _cmbColors;
 	HWND _clrPreview;
-	std::vector<RESINFO> _arrResInfo;
-	std::vector<DWORD> _arrSupportedBpp;
-	CURRENT_RESINFO _currentResInfo;
+	std::vector<MONITORRES> _arrResInfo;
 	Microsoft::WRL::ComPtr<CMonitorPreview> _pMonPreview;
 	std::vector<MONITORENTRY> _monitors;
 	int _iSelMonitor = 0;

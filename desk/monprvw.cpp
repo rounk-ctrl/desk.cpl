@@ -29,6 +29,7 @@ HRESULT CMonitorPreview::GetUpdatedPreviewImage(const MONITORENTRY* pEntries, in
 {
 	*pbOut = nullptr;
 	if (pEntries && cEntries >= 0) _entries.assign(pEntries, pEntries + cEntries);
+	_ApplyPendingSizes();
 	_iSelected = iSelected;
 
 	return GetPreviewImage(pbOut);
@@ -137,4 +138,37 @@ HRESULT CMonitorPreview::_ComposePreview(HBITMAP* pbOut)
 	}
 
 	return bmp.GetHBITMAP(Color(0, 0, 0), pbOut) == Ok ? S_OK : E_FAIL;
+}
+
+void CMonitorPreview::_ApplyPendingSizes()
+{
+	const std::vector<MONITORENTRY> base = _entries;	// positions as Windows has them
+	int n = (int)base.size();
+
+	for (int m = 0; m < n; ++m)
+	{
+		if (!base[m].pendingW || !base[m].pendingH) continue;
+
+		int dW = base[m].pendingW - (int)RECTWIDTH(base[m].rcDesktop);
+		int dH = base[m].pendingH - (int)RECTHEIGHT(base[m].rcDesktop);
+		if (dW == 0 && dH == 0) continue;
+
+		// a monitor left of / above the primary stays glued on its right / bottom edge, so it grows the other way
+		bool fLeft = base[m].rcDesktop.right <= 0;
+		bool fUp = base[m].rcDesktop.bottom <= 0;
+
+		for (int k = 0; k < n; ++k)
+		{
+			if (k == m) continue;
+			const RECT& b = base[k].rcDesktop;
+			const RECT& r = base[m].rcDesktop;
+			if (!fLeft && b.left >= r.right) OffsetRect(&_entries[k].rcDesktop, dW, 0);
+			if (fLeft && b.right <= r.left) OffsetRect(&_entries[k].rcDesktop, -dW, 0);
+			if (!fUp && b.top >= r.bottom) OffsetRect(&_entries[k].rcDesktop, 0, dH);
+			if (fUp && b.bottom <= r.top) OffsetRect(&_entries[k].rcDesktop, 0, -dH);
+		}
+
+		if (fLeft) _entries[m].rcDesktop.left -= dW; else _entries[m].rcDesktop.right += dW;
+		if (fUp) _entries[m].rcDesktop.top -= dH; else _entries[m].rcDesktop.bottom += dH;
+	}
 }

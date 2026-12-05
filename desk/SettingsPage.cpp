@@ -1,4 +1,4 @@
-#include "pch.h"
+﻿#include "pch.h"
 #include "SettingsPage.h"
 #include "helper.h"
 #include "desk.h"
@@ -27,8 +27,7 @@ void CSettingsDlgProc::OnPreviewClick(POINT pt)
 			ComboBox_SetCurSel(_cmbMonitors, index);
 			_iSelMonitor = ComboBox_GetCurSel(_cmbMonitors);
 
-			_GetAllModes();
-			_BuildColorList();
+			_LoadMonitorModes();
 			_UpdateMonitorCheckboxes();
 			_UpdateMonitorPreview();
 		}
@@ -50,14 +49,16 @@ BOOL CSettingsDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOO
 	SetWindowSubclass(_mulMonPreview, MonPreviewSubclassProc, 0, (DWORD_PTR)this);
 
 	_GetDisplayMonitors();
-	_SelectCurrentMonitor();
-	_BuildMonitorList();
+	if (ComboBox_GetCount(_cmbMonitors) == 0) return 0;
 
+	_SelectCurrentMonitor();
 	_iSelMonitor = max(0, ComboBox_GetCurSel(_cmbMonitors));
-	_UpdateMonitorPreview();
-	_UpdateMonitorCheckboxes();
+
+	_BuildMonitorList();
 	_GetAllModes();
-	_BuildColorList();
+	_LoadMonitorModes();			// also builds the color list
+	_UpdateMonitorCheckboxes();
+	_UpdateMonitorPreview();
 	return 0;
 }
 
@@ -78,6 +79,7 @@ LRESULT CSettingsDlgProc::OnHScroll(UINT uMsg, WPARAM wParam, LPARAM lParam, BOO
 		}
 
 		_SetTrackbarModes(pos);
+		_UpdateMonitorPreview();
 		SetModified(TRUE);
 	}
 	return 0;
@@ -85,11 +87,8 @@ LRESULT CSettingsDlgProc::OnHScroll(UINT uMsg, WPARAM wParam, LPARAM lParam, BOO
 
 BOOL CSettingsDlgProc::OnMonitorChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 {
-	printf("hi");
-	_iSelMonitor = ComboBox_GetCurSel(_cmbMonitors);
-
-	_GetAllModes();
-	_BuildColorList();
+	_iSelMonitor = max(0, ComboBox_GetCurSel(_cmbMonitors));
+	_LoadMonitorModes();
 	_UpdateMonitorCheckboxes();
 	_UpdateMonitorPreview();
 	return 0;
@@ -97,41 +96,59 @@ BOOL CSettingsDlgProc::OnMonitorChange(UINT code, UINT id, HWND hWnd, BOOL& bHan
 
 BOOL CSettingsDlgProc::OnApply()
 {
-	int pos = (int)SendMessage(_trackResolution, TBM_GETPOS, 0, 0);
-	RESINFO info = _arrResInfo[pos];
+	std::vector<int> changed;
 
-	printf("%d x %d\n", info.width, info.height);
-	LPCWSTR devName = (LPCWSTR)ComboBox_GetItemData(_cmbMonitors, ComboBox_GetCurSel(_cmbMonitors));
-
-	DEVMODE dm = {};
-	dm.dmSize = sizeof(dm);
-	dm.dmPelsWidth = info.width;
-	dm.dmPelsHeight = info.height;
-	dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
-
-	if (info.width != _currentResInfo.width || info.height != _currentResInfo.height)
+	for (int m = 0; m < (int)_arrResInfo.size(); ++m)
 	{
-		if (ChangeDisplaySettingsEx(devName, &dm, NULL, CDS_TEST, NULL) == DISP_CHANGE_SUCCESSFUL)
-		{
-			ChangeDisplaySettingsEx(devName, &dm, NULL, 0, NULL);
+		MONITORRES& mon = _arrResInfo[m];
+		if (mon.modes.empty()) continue;
 
-			CThemeChngDlg dlg;
-			if (dlg.DoModal() == 1)
-			{
-				dm.dmPelsWidth = _currentResInfo.width;
-				dm.dmPelsHeight = _currentResInfo.height;
-				ChangeDisplaySettings(&dm, 0);
-				_SelectCurrentResolution();
-			}
-			else
-			{
-				_currentResInfo.height = info.height;
-				_currentResInfo.width = info.width;
-			}
+		const RESINFO& info = mon.modes[mon.selected];
+		if (info.width == mon.current.width && info.height == mon.current.height) continue;
+
+		LPCWSTR devName = (LPCWSTR)ComboBox_GetItemData(_cmbMonitors, m);
+
+		DEVMODE dm = {};
+		dm.dmSize = sizeof(dm);
+		dm.dmPelsWidth = info.width;
+		dm.dmPelsHeight = info.height;
+		dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
+
+		if (ChangeDisplaySettingsEx(devName, &dm, NULL, CDS_TEST, NULL) == DISP_CHANGE_SUCCESSFUL
+			&& ChangeDisplaySettingsEx(devName, &dm, NULL, 0, NULL) == DISP_CHANGE_SUCCESSFUL)
+		{
+			changed.push_back(m);
 		}
 	}
 
-	_BuildMonitorList();
+	if (changed.empty()) return 0;
+
+	CThemeChngDlg dlg;
+	BOOL fRevert = dlg.DoModal() == 1;
+
+	for (int m : changed)
+	{
+		MONITORRES& mon = _arrResInfo[m];
+		if (fRevert)
+		{
+			DEVMODE dm = {};
+			dm.dmSize = sizeof(dm);
+			dm.dmPelsWidth = mon.current.width;
+			dm.dmPelsHeight = mon.current.height;
+			dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
+			ChangeDisplaySettingsEx((LPCWSTR)ComboBox_GetItemData(_cmbMonitors, m), &dm, NULL, 0, NULL);
+
+			mon.selected = _FindModeIndex(mon, mon.current.width, mon.current.height);
+		}
+		else
+		{
+			mon.current.width = mon.modes[mon.selected].width;
+			mon.current.height = mon.modes[mon.selected].height;
+		}
+	}
+
+	_BuildMonitorList();		// positions may have shifted
+	_LoadMonitorModes();
 	_UpdateMonitorPreview();
 	return 0;
 }
@@ -255,6 +272,7 @@ void CSettingsDlgProc::_SelectCurrentMonitor()
 	}
 }
 
+
 bool Compare(const RESINFO& a, const RESINFO& b)
 {
 	if (a.width != b.width)
@@ -267,90 +285,123 @@ bool Compare(const RESINFO& a, const RESINFO& b)
 void CSettingsDlgProc::_GetAllModes()
 {
 	_arrResInfo.clear();
-	_arrSupportedBpp.clear();
 
-	int index = ComboBox_GetCurSel(_cmbMonitors);
-	LPCWSTR data = (LPCWSTR)ComboBox_GetItemData(_cmbMonitors, index);
-
-	DEVMODE devMode = {};
-	devMode.dmSize = sizeof(devMode);
-
-	// do current
-	EnumDisplaySettings(data, ENUM_CURRENT_SETTINGS, &devMode);
-	_currentResInfo.width = devMode.dmPelsWidth;
-	_currentResInfo.height = devMode.dmPelsHeight;
-	_currentResInfo.bpp = devMode.dmBitsPerPel;
-	_currentResInfo.freq = devMode.dmDisplayFrequency;
-
-	// do all modes of current display
-	for (DWORD i = 0; EnumDisplaySettings(data, i, &devMode); ++i)
+	int count = ComboBox_GetCount(_cmbMonitors);
+	for (int m = 0; m < count; ++m)
 	{
-		BOOL exists = FALSE;
-		for (int j = 0; j < _arrResInfo.size(); j++)
+		LPCWSTR data = (LPCWSTR)ComboBox_GetItemData(_cmbMonitors, m);
+
+		MONITORRES mon;
+		mon.current = {};
+
+		DEVMODE devMode = {};
+		devMode.dmSize = sizeof(devMode);
+
+		// do current
+		if (EnumDisplaySettings(data, ENUM_CURRENT_SETTINGS, &devMode))
 		{
-			if (_arrResInfo[j].width == devMode.dmPelsWidth &&
-				_arrResInfo[j].height == devMode.dmPelsHeight)
+			mon.current.width = devMode.dmPelsWidth;
+			mon.current.height = devMode.dmPelsHeight;
+			mon.current.bpp = devMode.dmBitsPerPel;
+			mon.current.freq = devMode.dmDisplayFrequency;
+		}
+
+		// do all modes of this display
+		for (DWORD i = 0; EnumDisplaySettings(data, i, &devMode); ++i)
+		{
+			BOOL exists = FALSE;
+			for (size_t j = 0; j < mon.modes.size(); j++)
 			{
-				exists = TRUE;
-				break;
+				if (mon.modes[j].width == devMode.dmPelsWidth &&
+					mon.modes[j].height == devMode.dmPelsHeight)
+				{
+					exists = TRUE;
+					break;
+				}
 			}
+			if (!exists) mon.modes.push_back({ devMode.dmPelsWidth, devMode.dmPelsHeight });
+
+			if (std::find(mon.bpps.begin(), mon.bpps.end(), devMode.dmBitsPerPel) == mon.bpps.end())
+				mon.bpps.push_back(devMode.dmBitsPerPel);
 		}
 
-		if (!exists)
-		{
-			_arrResInfo.push_back({ devMode.dmPelsWidth, devMode.dmPelsHeight });
-		}
+		std::sort(mon.modes.begin(), mon.modes.end(), Compare);
+		std::sort(mon.bpps.begin(), mon.bpps.end());
+		mon.selected = _FindModeIndex(mon, mon.current.width, mon.current.height);
 
-		if (std::find(_arrSupportedBpp.begin(), _arrSupportedBpp.end(), devMode.dmBitsPerPel) == _arrSupportedBpp.end())
-		{
-			_arrSupportedBpp.push_back(devMode.dmBitsPerPel);
-		}
+		_arrResInfo.push_back(mon);
 	}
+}
 
-	std::sort(_arrResInfo.begin(), _arrResInfo.end(), Compare);
-	SendMessage(_trackResolution, TBM_SETRANGE, TRUE, MAKELPARAM(0, _arrResInfo.size() - 1));
+int CSettingsDlgProc::_FindModeIndex(const MONITORRES& mon, DWORD w, DWORD h)
+{
+	for (int i = 0; i < (int)mon.modes.size(); ++i)
+	{
+		if (mon.modes[i].width == w && mon.modes[i].height == h) return i;
+	}
+	return 0;
+}
 
-	_SelectCurrentResolution();
+void CSettingsDlgProc::_LoadMonitorModes()
+{
+	if (_iSelMonitor < 0 || _iSelMonitor >= (int)_arrResInfo.size()) return;
+	MONITORRES& mon = _arrResInfo[_iSelMonitor];
+	if (mon.modes.empty()) return;
+
+	SendMessage(_trackResolution, TBM_SETRANGE, TRUE, MAKELPARAM(0, mon.modes.size() - 1));
+	_SetTrackbarModes(mon.selected);
+	_BuildColorList();
 }
 
 void CSettingsDlgProc::_SetTrackbarModes(int modenum)
 {
+	MONITORRES& mon = _arrResInfo[_iSelMonitor];
+	mon.selected = modenum;
 	SendMessage(_trackResolution, TBM_SETPOS, TRUE, (LPARAM)modenum);
 
 	WCHAR str[64];
-	StringCchPrintf(str, ARRAYSIZE(str), L"%d X %d pixels", _arrResInfo[modenum].width, _arrResInfo[modenum].height);
+	StringCchPrintf(str, ARRAYSIZE(str), L"%d X %d pixels", mon.modes[modenum].width, mon.modes[modenum].height);
 	::SetWindowText(_textCurrentRes, str);
+
+	if (_iSelMonitor < (int)_monitors.size())
+	{
+		_monitors[_iSelMonitor].pendingW = mon.modes[modenum].width;
+		_monitors[_iSelMonitor].pendingH = mon.modes[modenum].height;
+		_UpdateMonitorPreview();
+	}
 }
 
 void CSettingsDlgProc::_BuildColorList()
 {
+	if (_iSelMonitor < 0 || _iSelMonitor >= (int)_arrResInfo.size()) return;
+	MONITORRES& mon = _arrResInfo[_iSelMonitor];
 	ComboBox_ResetContent(_cmbColors);
-	std::sort(_arrSupportedBpp.begin(), _arrSupportedBpp.end());
+
 
 	COLORMODES modes{};
-	for (int i = 0; i < _arrSupportedBpp.size(); ++i)
+	for (int i = 0; i < mon.bpps.size(); ++i)
 	{
-		if (_arrSupportedBpp[i] == 4)
+		if (mon.bpps[i] == 4)
 		{
 			int index = ComboBox_AddString(_cmbColors, L"Lowest (4 bit)");
 			ComboBox_SetItemData(_cmbColors, index, 4);
 		}
-		if (_arrSupportedBpp[i] == 8)
+		if (mon.bpps[i] == 8)
 		{
 			int index = ComboBox_AddString(_cmbColors, L"Low (8 bit)");
 			ComboBox_SetItemData(_cmbColors, index, 8);
 		}
-		if (_arrSupportedBpp[i] == 16)
+		if (mon.bpps[i] == 16)
 		{
 			int index = ComboBox_AddString(_cmbColors, L"Medium (16 bit)");
 			ComboBox_SetItemData(_cmbColors, index, 16);
 		}
-		if (_arrSupportedBpp[i] == 24)
+		if (mon.bpps[i] == 24)
 		{
 			int index = ComboBox_AddString(_cmbColors, L"High (24 bit)");
 			ComboBox_SetItemData(_cmbColors, index, 24);
 		}
-		if (_arrSupportedBpp[i] == 32)
+		if (mon.bpps[i] == 32)
 		{
 			int index = ComboBox_AddString(_cmbColors, L"Highest (32 bit)");
 			ComboBox_SetItemData(_cmbColors, index, 32);
@@ -360,7 +411,7 @@ void CSettingsDlgProc::_BuildColorList()
 	for (int i = 0; i < ComboBox_GetCount(_cmbColors); ++i)
 	{
 		int bpp = (int)ComboBox_GetItemData(_cmbColors, i);
-		if (bpp == _currentResInfo.bpp)
+		if (bpp == mon.current.bpp)
 		{
 			ComboBox_SetCurSel(_cmbColors, i);
 		}
@@ -395,19 +446,6 @@ void CSettingsDlgProc::_UpdateColorPreview()
 	SIZE size = GetClientSIZE(_clrPreview);
 	HBITMAP bmp = (HBITMAP)LoadImage(g_hinst, MAKEINTRESOURCE(img), IMAGE_BITMAP, size.cx, 0, LR_DEFAULTCOLOR);
 	Static_SetBitmap(_clrPreview, bmp);
-}
-
-void CSettingsDlgProc::_SelectCurrentResolution()
-{
-	for (int i = 0; i < _arrResInfo.size(); ++i)
-	{
-		if (_arrResInfo[i].width == _currentResInfo.width
-			&& _arrResInfo[i].height == _currentResInfo.height)
-		{
-			_SetTrackbarModes(i);
-			break;
-		}
-	}
 }
 
 void CSettingsDlgProc::_UpdateMonitorPreview()
