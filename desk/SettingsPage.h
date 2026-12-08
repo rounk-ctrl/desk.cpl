@@ -84,5 +84,5 @@ private:
 	Microsoft::WRL::ComPtr<CMonitorPreview> _pMonPreview;
 	std::vector<MONITORENTRY> _monitors;
 	int _iSelMonitor = 0;
-	int _iDefMonitor = 0;
+	int _iDefMonitor = -1;
 };

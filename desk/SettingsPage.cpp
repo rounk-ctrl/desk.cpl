@@ -330,6 +330,9 @@ void CSettingsDlgProc::_GetDisplayMonitors()
 				SetupDiDestroyDeviceInfoList(hDevInfo);
 				RegCloseKey(key);
 			}
+
+			if (dev.StateFlags & DISPLAY_DEVICE_PRIMARY_DEVICE && _iDefMonitor == -1) _iDefMonitor = i;
+
 		}
 	}
 }
@@ -363,16 +366,7 @@ void CSettingsDlgProc::_SelectCurrentMonitor()
 	else
 	{
 		::ShowWindow(_textDisplay, SW_HIDE);
-
-		for (int i = 0; i < count; ++i)
-		{
-			LPCWSTR data = (LPCWSTR)ComboBox_GetItemData(_cmbMonitors, i);
-			if (StrCmpI(data, mi.szDevice) == 0)
-			{
-				ComboBox_SetCurSel(_cmbMonitors, i);
-				_iDefMonitor = i;
-			}
-		}
+		ComboBox_SetCurSel(_cmbMonitors, _iDefMonitor);
 	}
 }
 
@@ -595,10 +589,10 @@ void CSettingsDlgProc::_UpdateMonitorCheckboxes()
 	if (_iSelMonitor < 0 || _iSelMonitor >= (int)_monitors.size()) return;
 	const MONITORENTRY& m = _monitors[_iSelMonitor];
 
-	BOOL fPrimary = ComboBox_GetCurSel(_cmbMonitors) == _iDefMonitor;
+	BOOL fPrimary = _iSelMonitor == _iDefMonitor;
 	Button_SetCheck(_chkPrimary, fPrimary);
 	Button_SetCheck(_chkExtend, m.fAttached);
 
 	::EnableWindow(_chkPrimary, !fPrimary);
-	::EnableWindow(_chkExtend, !fPrimary);
+	::EnableWindow(_chkExtend, !fPrimary && _iSelMonitor != _iDefMonitor);
 }
