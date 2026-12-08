@@ -9,7 +9,6 @@ using namespace Gdiplus;
 // fix
 static const Color CLR_BACK(SPLIT_COLORREF(GetSysColor(COLOR_APPWORKSPACE)));
 static const Color CLR_FILL(0, 84, 166);
-static const Color CLR_DETACHED(170, 200, 240);
 static const Color CLR_TEXT(255, 255, 255);
 static const Color CLR_FRAME(58, 110, 197);		// selection outline
 
@@ -105,35 +104,35 @@ HRESULT CMonitorPreview::_ComposePreview(HBITMAP* pbOut)
 		const MONITORENTRY& e = _entries[i];
 		BOOL fSel = (int)i == _iSelected;
 
+		if (fSel)
+		{
+			Rect rcFrame = rc;
+			rcFrame.Inflate(ADJUSTDPI(4), ADJUSTDPI(4));
+			SolidBrush frame(CLR_FRAME);
+			g.FillRectangle(&frame, rcFrame);
+		}
+
 		if (e.fAttached)
 		{
-			if (fSel)	// extra blue outline, drawn outside the white border
-			{
-				Rect rcFrame = rc;
-				rcFrame.Inflate(ADJUSTDPI(4), ADJUSTDPI(4));
-				SolidBrush frame(CLR_FRAME);
-				g.FillRectangle(&frame, rcFrame);
-			}
-
 			SolidBrush fill(CLR_FILL);
 			g.FillRectangle(&fill, rc);
-
-			Pen white(CLR_TEXT, 1.0f);
-			g.DrawRectangle(&white, rc.X, rc.Y, rc.Width - 1, rc.Height - 1);
 		}
 		else
 		{
-			Pen dotted(CLR_DETACHED, 1.0f);
-			dotted.SetDashStyle(DashStyleDot);
-			g.DrawRectangle(&dotted, rc.X, rc.Y, rc.Width - 1, rc.Height - 1);
+			HatchBrush fill(HatchStyle60Percent, CLR_FILL, CLR_BACK);
+			g.FillRectangle(&fill, rc);
 		}
+
+		Pen border(CLR_TEXT, 1.0f);
+		if (!e.fAttached) border.SetDashStyle(DashStyleDot);
+		g.DrawRectangle(&border, rc.X, rc.Y, rc.Width - 1, rc.Height - 1);
 
 		WCHAR text[12];
 		StringCchPrintf(text, ARRAYSIZE(text), L"%d", e.number);
 		if (rc.Height < 8) continue;
 
 		Font font(L"Tahoma", rc.Height * 0.5f, FontStyleBold, UnitPixel);
-		SolidBrush txt(e.fAttached ? CLR_TEXT : CLR_DETACHED);
+		SolidBrush txt(CLR_TEXT);
 		g.DrawString(text, -1, &font, RectF((REAL)rc.X, (REAL)rc.Y, (REAL)rc.Width, (REAL)rc.Height), &fmt, &txt);
 	}
 

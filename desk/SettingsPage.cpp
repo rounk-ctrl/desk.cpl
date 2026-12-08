@@ -34,7 +34,7 @@ static LRESULT CALLBACK IdentifyWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 		WCHAR text[12];
 		StringCchPrintf(text, ARRAYSIZE(text), L"%d", (int)GetWindowLongPtr(hwnd, GWLP_USERDATA));
 
-		HFONT font = CreateFont(-(rc.bottom * 9/10), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+		HFONT font = CreateFont(-(rc.bottom * 9 / 10), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
 			OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Arial");
 		HGDIOBJ old = SelectObject(hdc, font);
 
@@ -107,8 +107,8 @@ BOOL CSettingsDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOO
 	_SelectCurrentMonitor();
 	_iSelMonitor = max(0, ComboBox_GetCurSel(_cmbMonitors));
 
-	_BuildMonitorList();
 	_GetAllModes();
+	_StackDetachedMonitors();
 	_LoadMonitorModes();			// also builds the color list
 	_UpdateMonitorCheckboxes();
 	_UpdateMonitorPreview();
@@ -251,7 +251,8 @@ BOOL CSettingsDlgProc::OnApply()
 		}
 	}
 
-	_BuildMonitorList();		// positions may have shifted
+	_GetDisplayMonitors();		// positions may have shifted
+	_StackDetachedMonitors();
 	_LoadMonitorModes();
 	_UpdateMonitorPreview();
 	return 0;
@@ -259,82 +260,105 @@ BOOL CSettingsDlgProc::OnApply()
 
 void CSettingsDlgProc::_GetDisplayMonitors()
 {
+	ComboBox_ResetContent(_cmbMonitors);
+	_monitors.clear();
+	_iDefMonitor = -1;
 	int count = 1;
+	RESINFO minRes = {};
 
-	DISPLAY_DEVICE dev;
+	DISPLAY_DEVICE dev = {};
 	dev.cb = sizeof(DISPLAY_DEVICE);
 	for (int i = 0; EnumDisplayDevices(NULL, i, &dev, NULL); ++i)
 	{
-		if (dev.StateFlags & DISPLAY_DEVICE_ACTIVE)
+		BOOL fAdapterAttached = (dev.StateFlags & DISPLAY_DEVICE_ATTACHED_TO_DESKTOP) != 0;
+
+		bool found = false;
+		char monitorName[14] = { 0 };
+
+		DISPLAY_DEVICE ddMon = {};
+		ddMon.cb = sizeof(ddMon);
+		for (int j = 0; EnumDisplayDevices(dev.DeviceName, j, &ddMon, EDD_GET_DEVICE_INTERFACE_NAME); ++j)
 		{
-			bool found = false;
-			char monitorName[14] = { 0 };
+			if (fAdapterAttached ? !(ddMon.StateFlags & DISPLAY_DEVICE_ACTIVE)
+				: !(ddMon.StateFlags & DISPLAY_DEVICE_ATTACHED))
+				continue;
 
-			DISPLAY_DEVICE ddMon = {};
-			ddMon.cb = sizeof(ddMon);
-			for (int j = 0; EnumDisplayDevices(dev.DeviceName, j, &ddMon, EDD_GET_DEVICE_INTERFACE_NAME); ++j)
+			found = false;
+			monitorName[0] = '\0';
+
+			HDEVINFO hDevInfo = NULL;
+			hDevInfo = SetupDiGetClassDevs(&GUID_DEVINTERFACE_MONITOR, NULL, NULL, DIGCF_DEVICEINTERFACE);
+
+			SP_DEVICE_INTERFACE_DATA ifData = { sizeof(ifData) };
+			SP_DEVINFO_DATA devInfo = { sizeof(devInfo) };
+
+			HKEY key = (HKEY)INVALID_HANDLE_VALUE;
+			if (SetupDiOpenDeviceInterface(hDevInfo, ddMon.DeviceID, 0, &ifData))
 			{
-				HDEVINFO hDevInfo = NULL;
-				hDevInfo = SetupDiGetClassDevs(&GUID_DEVINTERFACE_MONITOR, NULL, NULL, DIGCF_DEVICEINTERFACE);
-
-				SP_DEVICE_INTERFACE_DATA ifData = { sizeof(ifData) };
-				SetupDiOpenDeviceInterface(hDevInfo, ddMon.DeviceID, 0, &ifData);
-
-				SP_DEVINFO_DATA devInfo = { sizeof(devInfo) };
 				SetupDiGetDeviceInterfaceDetail(hDevInfo, &ifData, NULL, 0, NULL, &devInfo);
+				key = SetupDiOpenDevRegKey(hDevInfo, &devInfo, DICS_FLAG_GLOBAL, 0, DIREG_DEV, KEY_READ);
+			}
+			if (key != INVALID_HANDLE_VALUE)
+			{
+				BYTE* value;
+				DWORD dwSize = 0;
+				HRESULT hr = RegGetValue(key, NULL, L"EDID", RRF_RT_REG_BINARY, NULL, NULL, &dwSize);
 
-				HKEY key = SetupDiOpenDevRegKey(hDevInfo, &devInfo, DICS_FLAG_GLOBAL, 0, DIREG_DEV, KEY_READ);
-				if (key != INVALID_HANDLE_VALUE)
+				value = (BYTE*)malloc(dwSize);
+				hr = RegGetValue(key, NULL, L"EDID", RRF_RT_REG_BINARY, NULL, value, &dwSize);
+
+				for (DWORD k = 0; k + 18 <= dwSize; k++)
 				{
-					BYTE* value;
-					DWORD dwSize = 0;
-					HRESULT hr = RegGetValue(key, NULL, L"EDID", RRF_RT_REG_BINARY, NULL, NULL, &dwSize);
+					// https://en.wikipedia.org/wiki/Extended_Display_Identification_Data#Monitor_Descriptors
 
-					value = (BYTE*)malloc(dwSize);
-					hr = RegGetValue(key, NULL, L"EDID", RRF_RT_REG_BINARY, NULL, value, &dwSize);
-
-					for (DWORD i = 0; i + 18 <= dwSize; i++)
+					if (value[k] == 0x00 && value[k + 1] == 0x00 &&
+						value[k + 2] == 0x00 && value[k + 3] == 0xFC &&
+						value[k + 4] == 0x00)
 					{
-						// https://en.wikipedia.org/wiki/Extended_Display_Identification_Data#Monitor_Descriptors
+						found = true;
+						memcpy(monitorName, &value[k + 5], 13);
+						monitorName[13] = '\0';
 
-						if (value[i] == 0x00 && value[i + 1] == 0x00 &&
-							value[i + 2] == 0x00 && value[i + 3] == 0xFC &&
-							value[i + 4] == 0x00)
-						{
-							found = true;
-							memcpy(monitorName, &value[i + 5], 13);
-							monitorName[13] = '\0';
-
-							StrTrimA(monitorName, " ");
-							break;
-						}
+						StrTrimA(monitorName, " ");
+						break;
 					}
-					free(value);
 				}
-
-				DISPLAY_DEVICE ddName;
-				ddName.cb = sizeof(ddName);
-				EnumDisplayDevices(dev.DeviceName, j, &ddName, 0);
-
-				CA2W wideName(monitorName);
-				WCHAR name[256] = {};
-				StringCchPrintf(name, ARRAYSIZE(name), L"%d. %s on %s", count,
-					found ? (LPCWSTR)wideName : ddName.DeviceString, dev.DeviceString);
-
-				int index = ComboBox_AddString(_cmbMonitors, name);
-				ComboBox_SetItemData(_cmbMonitors, index, StrDup(dev.DeviceName));	// used to find current monitor later 
-				count++;
-
-				// cleanup
-				SetupDiDeleteDeviceInterfaceData(hDevInfo, &ifData);
-				SetupDiDestroyDeviceInfoList(hDevInfo);
-				RegCloseKey(key);
+				free(value);
 			}
 
-			if (dev.StateFlags & DISPLAY_DEVICE_PRIMARY_DEVICE && _iDefMonitor == -1) _iDefMonitor = i;
+			CA2W wideName(monitorName);
+			WCHAR name[256] = {};
+			StringCchPrintf(name, ARRAYSIZE(name), L"%d. %s on %s", count,
+				found ? (LPCWSTR)wideName : ddMon.DeviceString, dev.DeviceString);
 
+			int index = ComboBox_AddString(_cmbMonitors, name);
+			ComboBox_SetItemData(_cmbMonitors, index, StrDup(dev.DeviceName));	// used to find current monitor later 
+			count++;
+
+			DEVMODE dm = {};
+			dm.dmSize = sizeof(dm);
+
+			MONITORENTRY entry = {};
+			entry.number = index + 1;
+			entry.fAttached = fAdapterAttached;	
+
+			if (EnumDisplaySettings(dev.DeviceName, fAdapterAttached ? ENUM_CURRENT_SETTINGS : ENUM_REGISTRY_SETTINGS, &dm))
+			{
+				entry.rcDesktop = { dm.dmPosition.x, dm.dmPosition.y,
+					dm.dmPosition.x + (LONG)dm.dmPelsWidth, dm.dmPosition.y + (LONG)dm.dmPelsHeight };
+			}
+			_monitors.push_back(entry);
+
+			if ((dev.StateFlags & DISPLAY_DEVICE_PRIMARY_DEVICE) && _iDefMonitor == -1) _iDefMonitor = index;
+
+			// cleanup
+			SetupDiDeleteDeviceInterfaceData(hDevInfo, &ifData);
+			SetupDiDestroyDeviceInfoList(hDevInfo);
+			RegCloseKey(key);
 		}
 	}
+
+	if (_iDefMonitor < 0) _iDefMonitor = 0;
 }
 
 void CSettingsDlgProc::_SelectCurrentMonitor()
@@ -362,6 +386,7 @@ void CSettingsDlgProc::_SelectCurrentMonitor()
 		WCHAR finalName[64];
 		StringCchPrintf(finalName, ARRAYSIZE(finalName), L"%s", name + 3);
 		::SetWindowText(_textDisplay, finalName);
+		free(name);
 	}
 	else
 	{
@@ -506,6 +531,7 @@ void CSettingsDlgProc::_BuildColorList()
 		}
 	}
 
+	ComboBox_SetCurSel(_cmbColors, 0);
 	for (int i = 0; i < ComboBox_GetCount(_cmbColors); ++i)
 	{
 		int bpp = (int)ComboBox_GetItemData(_cmbColors, i);
@@ -556,34 +582,6 @@ void CSettingsDlgProc::_UpdateMonitorPreview()
 		SetBitmap(_mulMonPreview, bmp);
 }
 
-void CSettingsDlgProc::_BuildMonitorList()
-{
-	_monitors.clear();
-
-	int count = ComboBox_GetCount(_cmbMonitors);
-	for (int i = 0; i < count; ++i)
-	{
-		LPCWSTR devName = (LPCWSTR)ComboBox_GetItemData(_cmbMonitors, i);	// set in _GetDisplayMonitors
-
-		DEVMODE dm = {};
-		dm.dmSize = sizeof(dm);
-
-		MONITORENTRY entry = {};
-		entry.number = i + 1;
-		entry.fAttached = TRUE;
-		if (EnumDisplaySettings(devName, ENUM_CURRENT_SETTINGS, &dm))
-		{
-			entry.rcDesktop = { dm.dmPosition.x, dm.dmPosition.y,
-				dm.dmPosition.x + (LONG)dm.dmPelsWidth, dm.dmPosition.y + (LONG)dm.dmPelsHeight };
-		}
-		else
-		{
-			entry.rcDesktop = { 0, 0, 800, 600 };
-		}
-		_monitors.push_back(entry);
-	}
-}
-
 void CSettingsDlgProc::_UpdateMonitorCheckboxes()
 {
 	if (_iSelMonitor < 0 || _iSelMonitor >= (int)_monitors.size()) return;
@@ -593,6 +591,32 @@ void CSettingsDlgProc::_UpdateMonitorCheckboxes()
 	Button_SetCheck(_chkPrimary, fPrimary);
 	Button_SetCheck(_chkExtend, m.fAttached);
 
-	::EnableWindow(_chkPrimary, !fPrimary);
+	::EnableWindow(_chkPrimary, !fPrimary && m.fAttached);
 	::EnableWindow(_chkExtend, !fPrimary && _iSelMonitor != _iDefMonitor);
+}
+
+void CSettingsDlgProc::_StackDetachedMonitors()
+{
+	LONG x = 0;
+	for (size_t i = 0; i < _monitors.size(); ++i)
+	{
+		if (_monitors[i].fAttached) x = max(x, _monitors[i].rcDesktop.right);
+	}
+
+	for (size_t i = 0; i < _monitors.size(); ++i)
+	{
+		if (_monitors[i].fAttached) continue;
+
+		LONG w = RECTWIDTH(_monitors[i].rcDesktop);
+		LONG h = RECTHEIGHT(_monitors[i].rcDesktop);
+		if (i < _arrResInfo.size() && !_arrResInfo[i].modes.empty())
+		{
+			const RESINFO& r = _arrResInfo[i].modes[_arrResInfo[i].selected];
+			w = r.width;
+			h = r.height;
+		}
+
+		_monitors[i].rcDesktop = { x, 0, x + w, h };
+		x += w;
+	}
 }

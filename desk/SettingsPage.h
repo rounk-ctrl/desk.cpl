@@ -68,8 +68,8 @@ private:
 	void _LoadMonitorModes();
 	int _FindModeIndex(const MONITORRES& mon, DWORD w, DWORD h);
 	void _UpdateMonitorPreview();
-	void _BuildMonitorList();
 	void _UpdateMonitorCheckboxes();
+	void _StackDetachedMonitors();
 
 	HWND _cmbMonitors;
 	HWND _textDisplay;
