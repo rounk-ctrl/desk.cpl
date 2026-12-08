@@ -80,7 +80,6 @@ STYLE DS_SETFONT | DS_MODALFRAME | DS_NOIDLEMSG | DS_FIXEDSYS | WS_POPUP | WS_VI
 CAPTION "Settings"
 FONT 8, "MS Sans Serif", 400, 0, 0x1
 BEGIN
-    CONTROL         "",1812,"Static",SS_BITMAP | SS_CENTERIMAGE,63,7,125,107
     LTEXT           "Drag the icons to match the physical arrangement of your monitors.",1819,7,7,250,8
     LTEXT           "",1801,7,18,238,82,SS_NOTIFY | SS_BITMAP | WS_CLIPCHILDREN | WS_BORDER | NOT WS_GROUP | WS_TABSTOP
     LTEXT           "&Display:",1820,7,102,238,8

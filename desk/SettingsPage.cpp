@@ -4,6 +4,8 @@
 #include "desk.h"
 #include "ThemeChngDlg.h"
 
+typedef void (WINAPI* ShowAdapterSettings_t)(HWND hwnd, HINSTANCE hinst, const char* mon);
+ShowAdapterSettings_t ShowAdapterSettings;
 EXTERN_C IMAGE_DOS_HEADER __ImageBase;
 static const WCHAR szIdentifyClass[] = L"MonitorIdentifyWnd";
 static LRESULT CALLBACK IdentifyWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -110,6 +112,9 @@ BOOL CSettingsDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOO
 	_LoadMonitorModes();			// also builds the color list
 	_UpdateMonitorCheckboxes();
 	_UpdateMonitorPreview();
+
+	HMODULE hDisplay = LoadLibraryEx(L"display.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+	if (hDisplay) ShowAdapterSettings = (ShowAdapterSettings_t)GetProcAddress(hDisplay, "ShowAdapterSettings");
 	return 0;
 }
 
@@ -175,9 +180,19 @@ BOOL CSettingsDlgProc::OnIdentify(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 	return 0;
 }
 
+BOOL CSettingsDlgProc::OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
+{
+	if (ShowAdapterSettings)
+	{
+		ShowAdapterSettings(m_hWnd, (HINSTANCE)&__ImageBase, std::to_string(_iSelMonitor).c_str());
+	}
+	return 0;
+}
+
 BOOL CSettingsDlgProc::OnApply()
 {
 	std::vector<int> changed;
+	BOOL fRestart = FALSE;
 
 	for (int m = 0; m < (int)_arrResInfo.size(); ++m)
 	{
@@ -195,11 +210,19 @@ BOOL CSettingsDlgProc::OnApply()
 		dm.dmPelsHeight = info.height;
 		dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
 
-		if (ChangeDisplaySettingsEx(devName, &dm, NULL, CDS_TEST, NULL) == DISP_CHANGE_SUCCESSFUL
-			&& ChangeDisplaySettingsEx(devName, &dm, NULL, 0, NULL) == DISP_CHANGE_SUCCESSFUL)
+		if (ChangeDisplaySettingsEx(devName, &dm, NULL, CDS_TEST, NULL) == DISP_CHANGE_SUCCESSFUL)
 		{
-			changed.push_back(m);
+			LONG ret = ChangeDisplaySettingsEx(devName, &dm, NULL, CDS_UPDATEREGISTRY, NULL);
+			if (ret == DISP_CHANGE_SUCCESSFUL) changed.push_back(m);
+			else if (ret == DISP_CHANGE_RESTART) fRestart = TRUE;
 		}
+	}
+
+	if (fRestart)
+	{
+		HWND hSheet = ::GetParent(m_hWnd);
+		PropSheet_RebootSystem(hSheet);
+		::PostMessage(hSheet, PSM_PRESSBUTTON, PSBTN_OK, 0);
 	}
 
 	if (changed.empty()) return 0;
@@ -217,7 +240,7 @@ BOOL CSettingsDlgProc::OnApply()
 			dm.dmPelsWidth = mon.current.width;
 			dm.dmPelsHeight = mon.current.height;
 			dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
-			ChangeDisplaySettingsEx((LPCWSTR)ComboBox_GetItemData(_cmbMonitors, m), &dm, NULL, 0, NULL);
+			ChangeDisplaySettingsEx((LPCWSTR)ComboBox_GetItemData(_cmbMonitors, m), &dm, NULL, CDS_UPDATEREGISTRY, NULL);
 
 			mon.selected = _FindModeIndex(mon, mon.current.width, mon.current.height);
 		}

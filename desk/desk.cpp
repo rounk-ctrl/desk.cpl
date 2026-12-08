@@ -133,8 +133,13 @@ void PropertySheetMoment(LPWSTR lpCmdLine)
 #endif
 
 	//show
-	sheet.DoModal(owner);
+	INT_PTR ret = sheet.DoModal(owner);
 	DestroyWindow(owner);
+
+	if (ret == ID_PSREBOOTSYSTEM)
+	{
+		RestartDialog(NULL, L"", EWX_REBOOT);
+	}
 
 	// cleanup
 	Gdiplus::GdiplusShutdown(gdiplusToken);
