@@ -220,6 +220,7 @@ BOOL CSettingsDlgProc::OnApply()
 {
 	std::vector<int> changed;
 	BOOL fRestart = FALSE;
+	BOOL resChange = FALSE;
 
 	for (int m = 0; m < (int)_arrResInfo.size(); ++m)
 	{
@@ -227,7 +228,7 @@ BOOL CSettingsDlgProc::OnApply()
 		if (mon.modes.empty()) continue;
 
 		const RESINFO& info = mon.modes[mon.selected];
-		//if (info.width == mon.current.width && info.height == mon.current.height) continue;
+		if (info.width != mon.current.width || info.height != mon.current.height) resChange = TRUE;
 
 		LPCWSTR devName = (LPCWSTR)ComboBox_GetItemData(_cmbMonitors, m);
 
@@ -263,15 +264,18 @@ BOOL CSettingsDlgProc::OnApply()
 
 	if (changed.empty()) return 0;
 
-	CThemeChngDlg dlg;
-	BOOL fRevert = dlg.DoModal() == 1;
+	BOOL fRevert = FALSE;
+	if (resChange)
+	{
+		CThemeChngDlg dlg;
+		fRevert = dlg.DoModal() == 1;
+	}
 
 	for (int m : changed)
 	{
 		MONITORRES& mon = _arrResInfo[m];
 		if (fRevert)
 		{
-			printf("hi");
 			DEVMODE dm = {};
 			dm.dmSize = sizeof(dm);
 			dm.dmPelsWidth = mon.current.width;
@@ -281,12 +285,6 @@ BOOL CSettingsDlgProc::OnApply()
 			dm.dmFields = DM_POSITION | DM_PELSWIDTH | DM_PELSHEIGHT;
 
 			DWORD dwFlags = CDS_UPDATEREGISTRY | CDS_NORESET;
-			if (mon.current.rcPos.left == 0 && mon.current.rcPos.top == 0)
-			{
-				_iDefMonitor = m;
-				dwFlags |= CDS_SET_PRIMARY;
-			}
-
 			ChangeDisplaySettingsEx((LPCWSTR)ComboBox_GetItemData(_cmbMonitors, m), &dm, NULL, dwFlags, NULL);
 			mon.selected = _FindModeIndex(mon, mon.current.width, mon.current.height);
 		}
