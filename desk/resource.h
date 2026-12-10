@@ -7,6 +7,7 @@
 #define IDD_BACKGROUNDDLG               105
 #define IDD_APPEARANCEDLG               107
 #define IDD_SETTINGSDLG                 109
+#define IDD_SETTINGSDLGSIN              110
 #define IDD_APPEARANCEBOX               111
 #define IDD_EFFECTSDLG	                113
 #define IDD_THEMECHNGDLG	            115

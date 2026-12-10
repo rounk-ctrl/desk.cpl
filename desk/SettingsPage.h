@@ -14,7 +14,6 @@ typedef struct
 	DWORD height;
 	DWORD freq;
 	DWORD bpp;
-	RECT rcPos;
 } CURRENT_RESINFO;
 
 struct MONITORRES
@@ -40,7 +39,10 @@ class CSettingsDlgProc
 {
 public:
 	enum { IDD = IDD_SETTINGSDLG };
+	CSettingsDlgProc();
+
 	void OnPreviewClick(POINT pt);
+	void OnPreviewDoubleClick(POINT pt);
 
 private:
 	BEGIN_MSG_MAP(CSettingsDlgProc)
@@ -79,6 +81,7 @@ private:
 	HWND _chkPrimary;
 	HWND _chkExtend;
 	HWND _mulMonPreview;
+	HWND _monPreview;
 	HWND _textCurrentRes;
 	HWND _trackResolution;
 	HWND _cmbColors;
@@ -86,6 +89,7 @@ private:
 	std::vector<MONITORRES> _arrResInfo;
 	Microsoft::WRL::ComPtr<CMonitorPreview> _pMonPreview;
 	std::vector<MONITORENTRY> _monitors;
+	std::vector<MONITORENTRY> _savedMonitors;
 	int _iSelMonitor = 0;
 	int _iDefMonitor = -1;
 };

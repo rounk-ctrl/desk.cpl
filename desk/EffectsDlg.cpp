@@ -5,21 +5,29 @@
 HRESULT FindDesktopFolderView(IFolderView2** ppfv)
 {
 	CComPtr<IShellWindows> spShellWindows;
-	spShellWindows.CoCreateInstance(CLSID_ShellWindows);
+	HRESULT hr = spShellWindows.CoCreateInstance(CLSID_ShellWindows);
+	if (SUCCEEDED(hr))
+	{
+		CComVariant vtLoc(CSIDL_DESKTOP);
+		CComVariant vtEmpty;
+		long lhwnd;
 
-	CComVariant vtLoc(CSIDL_DESKTOP);
-	CComVariant vtEmpty;
-	long lhwnd;
-	CComPtr<IDispatch> spdisp;
-	spShellWindows->FindWindowSW(&vtLoc, &vtEmpty, SWC_DESKTOP, &lhwnd, SWFO_NEEDDISPATCH, &spdisp);
+		CComPtr<IDispatch> spdisp;
+		hr = spShellWindows->FindWindowSW(&vtLoc, &vtEmpty, SWC_DESKTOP, &lhwnd, SWFO_NEEDDISPATCH, &spdisp);
+		if (SUCCEEDED(hr))
+		{
+			CComPtr<IShellBrowser> spBrowser;
+			hr = CComQIPtr<IServiceProvider>(spdisp)->QueryService(SID_STopLevelBrowser, IID_PPV_ARGS(&spBrowser));
+			if (SUCCEEDED(hr))
+			{
+				CComPtr<IShellView> spView;
+				hr = spBrowser->QueryActiveShellView(&spView);
 
-	CComPtr<IShellBrowser> spBrowser;
-	CComQIPtr<IServiceProvider>(spdisp)->QueryService(SID_STopLevelBrowser,IID_PPV_ARGS(&spBrowser));
-
-	CComPtr<IShellView> spView;
-	spBrowser->QueryActiveShellView(&spView);
-
-	return spView->QueryInterface(IID_PPV_ARGS(ppfv));
+				return spView->QueryInterface(IID_PPV_ARGS(ppfv));
+			}
+		}
+	}
+	return hr;
 }
 
 BOOL CEffectsDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)

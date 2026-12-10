@@ -67,7 +67,19 @@ LRESULT CALLBACK MonPreviewSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 
 		return 0;
 	}
+	if (msg == WM_LBUTTONDBLCLK)
+	{
+		POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+		pSettingsDlgProc->OnPreviewDoubleClick(pt);
+		return 0;
+	}
 	return DefSubclassProc(hwnd, msg, wParam, lParam);
+}
+
+CSettingsDlgProc::CSettingsDlgProc()
+{
+	UINT nTemplate = GetSystemMetrics(SM_CMONITORS) > 1 ? IDD_SETTINGSDLG : IDD_SETTINGSDLGSIN;
+	m_psp.pszTemplate = MAKEINTRESOURCE(nTemplate);
 }
 
 void CSettingsDlgProc::OnPreviewClick(POINT pt)
@@ -87,11 +99,26 @@ void CSettingsDlgProc::OnPreviewClick(POINT pt)
 	}
 }
 
+void CSettingsDlgProc::OnPreviewDoubleClick(POINT pt)
+{
+	if (_pMonPreview)
+	{
+		int index = -1;
+		if (SUCCEEDED(_pMonPreview->HitTest(pt, &index)) && index != -1)
+		{
+			OnPreviewClick(pt);
+			BOOL bHandled = TRUE;
+			OnAdvanced(BN_CLICKED, 1802, GetDlgItem(1802), bHandled);
+		}
+	}
+}
+
 BOOL CSettingsDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
 {
 	_cmbMonitors = GetDlgItem(1800);
 	_mulMonPreview = GetDlgItem(1801);
 	_textDisplay = GetDlgItem(1811);
+	_monPreview = GetDlgItem(1812);
 	_chkPrimary = GetDlgItem(1806);
 	_chkExtend = GetDlgItem(1805);
 	_textCurrentRes = GetDlgItem(1814);
@@ -99,7 +126,7 @@ BOOL CSettingsDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOO
 	_cmbColors = GetDlgItem(1807);
 	_clrPreview = GetDlgItem(1813);
 
-	SetWindowSubclass(_mulMonPreview, MonPreviewSubclassProc, 0, (DWORD_PTR)this);
+	if (_mulMonPreview) SetWindowSubclass(_mulMonPreview, MonPreviewSubclassProc, 0, (DWORD_PTR)this);
 
 	_GetDisplayMonitors();
 	if (ComboBox_GetCount(_cmbMonitors) == 0) return 0;
@@ -280,8 +307,8 @@ BOOL CSettingsDlgProc::OnApply()
 			dm.dmSize = sizeof(dm);
 			dm.dmPelsWidth = mon.current.width;
 			dm.dmPelsHeight = mon.current.height;
-			dm.dmPosition.x = mon.current.rcPos.left;
-			dm.dmPosition.y = mon.current.rcPos.top;
+			dm.dmPosition.x = _savedMonitors[m].rcDesktop.left;
+			dm.dmPosition.y = _savedMonitors[m].rcDesktop.top;
 			dm.dmFields = DM_POSITION | DM_PELSWIDTH | DM_PELSHEIGHT;
 
 			DWORD dwFlags = CDS_UPDATEREGISTRY | CDS_NORESET;
@@ -292,7 +319,7 @@ BOOL CSettingsDlgProc::OnApply()
 		{
 			mon.current.width = mon.modes[mon.selected].width;
 			mon.current.height = mon.modes[mon.selected].height;
-			mon.current.rcPos = _monitors[mon.selected].rcDesktop;
+			_savedMonitors[m] = _monitors[m];
 		}
 	}
 	ChangeDisplaySettingsEx(NULL, NULL, NULL, 0, NULL);
@@ -408,6 +435,7 @@ void CSettingsDlgProc::_GetDisplayMonitors()
 	}
 
 	if (_iDefMonitor < 0) _iDefMonitor = 0;
+	_savedMonitors = _monitors;
 }
 
 void CSettingsDlgProc::_SelectCurrentMonitor()
@@ -423,9 +451,6 @@ void CSettingsDlgProc::_SelectCurrentMonitor()
 	if (count == 1)
 	{
 		::ShowWindow(_cmbMonitors, SW_HIDE);
-		::ShowWindow(_chkExtend, SW_HIDE);
-		::ShowWindow(_chkPrimary, SW_HIDE);
-		//::ShowWindow(_mulMonPreview, SW_HIDE);
 
 		ComboBox_SetCurSel(_cmbMonitors, 0);
 		int leng = ComboBox_GetLBTextLen(_cmbMonitors, 0);
@@ -476,7 +501,6 @@ void CSettingsDlgProc::_GetAllModes()
 			mon.current.height = devMode.dmPelsHeight;
 			mon.current.bpp = devMode.dmBitsPerPel;
 			mon.current.freq = devMode.dmDisplayFrequency;
-			mon.current.rcPos = _monitors[m].rcDesktop;
 		}
 
 		// do all modes of this display
@@ -624,16 +648,23 @@ void CSettingsDlgProc::_UpdateColorPreview()
 
 void CSettingsDlgProc::_UpdateMonitorPreview()
 {
+	HWND wnd = _mulMonPreview;
+	if (!wnd) wnd = _monPreview;
+
 	if (!_pMonPreview)
-		_pMonPreview = Microsoft::WRL::Make<CMonitorPreview>(GetClientSIZE(_mulMonPreview), GetDpiForWindow(m_hWnd));
+		_pMonPreview = Microsoft::WRL::Make<CMonitorPreview>(GetClientSIZE(wnd), GetDpiForWindow(m_hWnd));
 
 	HBITMAP bmp = nullptr;
 	if (SUCCEEDED(_pMonPreview->GetUpdatedPreviewImage(_monitors.data(), (int)_monitors.size(), _iSelMonitor, &bmp)))
-		SetBitmap(_mulMonPreview, bmp);
+	{
+		SetBitmap(wnd, bmp);
+	}
 }
 
 void CSettingsDlgProc::_UpdateMonitorCheckboxes()
 {
+	if (!_chkPrimary || !_chkExtend) return;
+
 	if (_iSelMonitor < 0 || _iSelMonitor >= (int)_monitors.size()) return;
 	const MONITORENTRY& m = _monitors[_iSelMonitor];
 

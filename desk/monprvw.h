@@ -25,7 +25,7 @@ class CMonitorPreview final :
 {
 public:
 	CMonitorPreview(SIZE const& sizePreview, int dpi);
-	~CMonitorPreview() override = default;
+	~CMonitorPreview() override;
 
 	//~ Begin IMonitorPreview interface
 	STDMETHODIMP GetPreviewImage(HBITMAP* pbOut);
@@ -41,6 +41,11 @@ private:
 	SIZE _sizePreview;
 	int _dpiWindow;
 	int _iSelected = -1;
+
+	Gdiplus::Bitmap* _bmpMonitor = nullptr;
+	Gdiplus::Rect _rcMonitor{};
+	Gdiplus::Rect _rcMonitorInside{};
+	SIZE _sizeCurrentRes{};
 
 	std::vector<MONITORENTRY> _entries;
 	std::vector<Gdiplus::Rect> _rcIcons;	// icon rects in preview coords, same order as _entries

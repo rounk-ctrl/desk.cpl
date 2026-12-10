@@ -16,6 +16,11 @@ CMonitorPreview::CMonitorPreview(SIZE const& sizePreview, int dpi)
 {
 	_sizePreview = sizePreview;
 	_dpiWindow = dpi;
+	_bmpMonitor = Gdiplus::Bitmap::FromResource(g_hinst, MAKEINTRESOURCEW(IDB_BITMAP1));
+}
+
+CMonitorPreview::~CMonitorPreview()
+{
 }
 
 HRESULT CMonitorPreview::GetPreviewImage(HBITMAP* pbOut)
@@ -28,6 +33,14 @@ HRESULT CMonitorPreview::GetUpdatedPreviewImage(const MONITORENTRY* pEntries, in
 {
 	*pbOut = nullptr;
 	if (pEntries && cEntries >= 0) _entries.assign(pEntries, pEntries + cEntries);
+	if (!_entries.empty())
+	{
+		_sizeCurrentRes = {
+			max(1, (int)RECTWIDTH(_entries[0].rcDesktop)),
+			max(1, (int)RECTHEIGHT(_entries[0].rcDesktop))
+		};
+	}
+
 	_ApplyPendingSizes();
 	_iSelected = iSelected;
 
@@ -52,6 +65,25 @@ HRESULT CMonitorPreview::_CalculateLayout()
 {
 	_rcIcons.clear();
 	if (_entries.empty()) return S_OK;
+
+	if (_entries.size() == 1 && _bmpMonitor)
+	{
+		int monW = (int)_bmpMonitor->GetWidth();
+		int monH = (int)_bmpMonitor->GetHeight();
+		int xOff = (_sizePreview.cx / 2) - (monW / 2);
+		int yOff = (_sizePreview.cy / 2) - (monH / 2);
+
+		_rcMonitor = { xOff, yOff, monW, monH };
+
+		_rcMonitorInside = {
+			_rcMonitor.X + 16,
+			_rcMonitor.Y + 17,
+			152,
+			112
+		};
+
+		return S_OK;
+	}
 
 	RECT rcAll = _entries[0].rcDesktop;
 	int maxMonH = 1;
@@ -91,6 +123,60 @@ HRESULT CMonitorPreview::_ComposePreview(HBITMAP* pbOut)
 	if (_sizePreview.cx <= 0 || _sizePreview.cy <= 0) return E_FAIL;
 	Bitmap bmp(GETSIZE(_sizePreview), PixelFormat32bppARGB);
 	Graphics g(&bmp);
+	if (_entries.size() == 1 && _bmpMonitor && _bmpMonitor->GetLastStatus() == Ok)
+	{
+		g.SetInterpolationMode(InterpolationModeInvalid);
+
+		Color transparentColor(255, 255, 0, 255);
+		ImageAttributes imgAttr;
+		imgAttr.SetColorKey(transparentColor, transparentColor, ColorAdjustTypeBitmap);
+		g.DrawImage(_bmpMonitor, _rcMonitor,
+			0, 0, _bmpMonitor->GetWidth(), _bmpMonitor->GetHeight(),
+			UnitPixel, &imgAttr);
+
+		Color clrScreen(0, 78, 152);
+		_bmpMonitor->GetPixel(16, 17, &clrScreen);
+
+		int taskbarH = 0;
+		for (int y = 17 + 112 - 1; y > 17; --y)
+		{
+			Color c;
+			_bmpMonitor->GetPixel(16, y, &c);
+			if (c.GetValue() == clrScreen.GetValue()) break;
+			++taskbarH;
+		}
+		if (taskbarH <= 0 || taskbarH >= 112) taskbarH = 11;
+		int workH = 112 - taskbarH;
+
+		Rect rcWorkArea(_rcMonitorInside.X, _rcMonitorInside.Y, 152, workH);
+		SolidBrush screenBrush(clrScreen);
+		g.FillRectangle(&screenBrush, rcWorkArea);
+
+		Rect rcTaskbarDst(_rcMonitorInside.X, _rcMonitorInside.Y + workH, 152, taskbarH);
+		g.DrawImage(_bmpMonitor, rcTaskbarDst,
+			16, 17 + workH, 152, taskbarH,
+			UnitPixel);
+
+		int curW = _sizeCurrentRes.cx > 0 ? _sizeCurrentRes.cx : max(1, (int)RECTWIDTH(_entries[0].rcDesktop));
+		int curH = _sizeCurrentRes.cy > 0 ? _sizeCurrentRes.cy : max(1, (int)RECTHEIGHT(_entries[0].rcDesktop));
+		int newW = max(1, (int)RECTWIDTH(_entries[0].rcDesktop));
+		int newH = max(1, (int)RECTHEIGHT(_entries[0].rcDesktop));
+
+		int workDstW = max(1, MulDiv(152, curW, newW));
+		int workDstH = max(1, MulDiv(workH, curH, newH));
+
+		Rect rcWorkDst(_rcMonitorInside.X, _rcMonitorInside.Y, workDstW, workDstH);
+
+		g.SetClip(rcWorkArea);
+		g.SetInterpolationMode(InterpolationModeHighQualityBilinear);
+		g.DrawImage(_bmpMonitor, rcWorkDst,
+			16, 17, 152, workH,
+			UnitPixel);
+		g.ResetClip();
+
+		return bmp.GetHBITMAP(Color(0, 0, 0), pbOut) == Ok ? S_OK : E_FAIL;
+	}
+
 	g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
 	g.Clear(CLR_BACK);
 
