@@ -1,6 +1,26 @@
 #include "pch.h"
 #include "EffectsDlg.h"
 
+// https://devblogs.microsoft.com/oldnewthing/20130318-00/?p=4933/
+HRESULT FindDesktopFolderView(IFolderView2** ppfv)
+{
+	CComPtr<IShellWindows> spShellWindows;
+	spShellWindows.CoCreateInstance(CLSID_ShellWindows);
+
+	CComVariant vtLoc(CSIDL_DESKTOP);
+	CComVariant vtEmpty;
+	long lhwnd;
+	CComPtr<IDispatch> spdisp;
+	spShellWindows->FindWindowSW(&vtLoc, &vtEmpty, SWC_DESKTOP, &lhwnd, SWFO_NEEDDISPATCH, &spdisp);
+
+	CComPtr<IShellBrowser> spBrowser;
+	CComQIPtr<IServiceProvider>(spdisp)->QueryService(SID_STopLevelBrowser,IID_PPV_ARGS(&spBrowser));
+
+	CComPtr<IShellView> spView;
+	spBrowser->QueryActiveShellView(&spView);
+
+	return spView->QueryInterface(IID_PPV_ARGS(ppfv));
+}
 
 BOOL CEffectsDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
 {
@@ -11,6 +31,7 @@ BOOL CEffectsDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bH
 	_chkShadow = GetDlgItem(1185);
 	_chkDragWnd = GetDlgItem(1179);
 	_chkAltIndicator = GetDlgItem(1181);
+	_chkLargeIcons = GetDlgItem(1180);
 
 	SystemParametersInfo(SPI_GETFONTSMOOTHING, NULL, &_fSmoothingEnabled, 0);
 	Button_SetCheck(_chkFont, _fSmoothingEnabled);
@@ -65,6 +86,15 @@ BOOL CEffectsDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bH
 	SystemParametersInfo(SPI_GETKEYBOARDCUES, 0, &_fAltIndicator, 0);
 	Button_SetCheck(_chkAltIndicator, !_fAltIndicator);
 
+	CComPtr<IFolderView2> spfv;
+	FOLDERVIEWMODE viewMode;
+	int iconSize;
+	if (SUCCEEDED(FindDesktopFolderView(&spfv)) && SUCCEEDED(spfv->GetViewModeAndIconSize(&viewMode, &iconSize)))
+	{
+		_fLargeIcons = (iconSize >= 48);
+	}
+	Button_SetCheck(_chkLargeIcons, _fLargeIcons);
+
 	return TRUE;
 }
 
@@ -104,6 +134,13 @@ BOOL CEffectsDlg::OnFontCmbChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 	_iSmoothingType = ComboBox_GetCurSel(hWnd) + 1;
 
 	flags |= UPDATE_FONT;
+	return 0;
+}
+
+BOOL CEffectsDlg::OnLargeIconsChk(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
+{
+	_fLargeIcons = Button_GetCheck(hWnd);
+	flags |= UPDATE_ICONS;
 	return 0;
 }
 
@@ -162,6 +199,15 @@ LRESULT CEffectsDlg::OnOK(UINT uNotifyCode, int nID, HWND hWnd, BOOL& bHandled)
 	if (flags & UPDATE_ALT)
 	{
 		SystemParametersInfo(SPI_SETKEYBOARDCUES, 0, (PVOID)_fAltIndicator, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+	}
+	if (flags & UPDATE_ICONS)
+	{
+		CComPtr<IFolderView2> spfv;
+		if (SUCCEEDED(FindDesktopFolderView(&spfv)))
+		{
+			FOLDERVIEWMODE viewMode = _fLargeIcons ? FVM_ICON : FVM_SMALLICON;
+			spfv->SetViewModeAndIconSize(viewMode, _fLargeIcons ? 48 : 32);
+		}
 	}
 	EndDialog(0);
 	return 0;

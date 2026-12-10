@@ -23,6 +23,7 @@ private:
 		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
 		COMMAND_HANDLER(1175, BN_CLICKED, OnAnimChk)
 		COMMAND_HANDLER(1177, BN_CLICKED, OnFontChk)
+		COMMAND_HANDLER(1180, BN_CLICKED, OnLargeIconsChk)
 		COMMAND_HANDLER(1182, CBN_SELCHANGE, OnAnimCmbChange)
 		COMMAND_HANDLER(1184, CBN_SELCHANGE, OnFontCmbChange)
 		COMMAND_HANDLER(1185, BN_CLICKED, OnShadowChk)
@@ -39,6 +40,7 @@ private:
 	BOOL OnAnimCmbChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnFontChk(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnFontCmbChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
+	BOOL OnLargeIconsChk(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnShadowChk(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnWindowChk(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnAltChk(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
@@ -52,6 +54,7 @@ private:
 	HWND _cmbAnim;
 	HWND _chkFont;
 	HWND _cmbFont;
+	HWND _chkLargeIcons;
 	HWND _chkShadow;
 	HWND _chkDragWnd;
 	HWND _chkAltIndicator;
@@ -60,6 +63,7 @@ private:
 	UINT _iSmoothingType;
 	BOOL _fDropShadows;
 	BOOL _fDragWindow;
+	BOOL _fLargeIcons;
 	BOOL _fAltIndicator;
 	UINT _iAnimEnabled;			// 0- disabled, 1- both enabled, 2- either enabled
 	BOOL _fAnimType;			// 0- fade, 1-scroll
