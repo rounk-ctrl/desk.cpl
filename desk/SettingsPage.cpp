@@ -150,6 +150,33 @@ BOOL CSettingsDlgProc::OnMonitorChange(UINT code, UINT id, HWND hWnd, BOOL& bHan
 	return 0;
 }
 
+BOOL CSettingsDlgProc::OnPrimaryClicked(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
+{
+	if (_iSelMonitor < 0 || _iSelMonitor >= (int)_monitors.size()) return 0;
+	if (_iSelMonitor == _iDefMonitor || !_monitors[_iSelMonitor].fAttached) return 0;
+
+	_iDefMonitor = _iSelMonitor;
+
+	LONG dx = _monitors[_iDefMonitor].rcDesktop.left;
+	LONG dy = _monitors[_iDefMonitor].rcDesktop.top;
+	if (dx != 0 || dy != 0)
+	{
+		for (size_t i = 0; i < _monitors.size(); ++i)
+		{
+			if (_monitors[i].fAttached)
+			{
+				OffsetRect(&_monitors[i].rcDesktop, -dx, -dy);
+			}
+		}
+	}
+
+	_StackDetachedMonitors();
+	_UpdateMonitorCheckboxes();
+	_UpdateMonitorPreview();
+	SetModified(TRUE);
+	return 0;
+}
+
 BOOL CSettingsDlgProc::OnIdentify(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 {
 	HINSTANCE hInst = (HINSTANCE)&__ImageBase;
@@ -200,7 +227,7 @@ BOOL CSettingsDlgProc::OnApply()
 		if (mon.modes.empty()) continue;
 
 		const RESINFO& info = mon.modes[mon.selected];
-		if (info.width == mon.current.width && info.height == mon.current.height) continue;
+		//if (info.width == mon.current.width && info.height == mon.current.height) continue;
 
 		LPCWSTR devName = (LPCWSTR)ComboBox_GetItemData(_cmbMonitors, m);
 
@@ -208,14 +235,23 @@ BOOL CSettingsDlgProc::OnApply()
 		dm.dmSize = sizeof(dm);
 		dm.dmPelsWidth = info.width;
 		dm.dmPelsHeight = info.height;
-		dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
+		dm.dmPosition.x = _monitors[m].rcDesktop.left;
+		dm.dmPosition.y = _monitors[m].rcDesktop.top;
+		dm.dmFields = DM_POSITION | DM_PELSWIDTH | DM_PELSHEIGHT;
 
-		if (ChangeDisplaySettingsEx(devName, &dm, NULL, CDS_TEST, NULL) == DISP_CHANGE_SUCCESSFUL)
-		{
-			LONG ret = ChangeDisplaySettingsEx(devName, &dm, NULL, CDS_UPDATEREGISTRY, NULL);
-			if (ret == DISP_CHANGE_SUCCESSFUL) changed.push_back(m);
-			else if (ret == DISP_CHANGE_RESTART) fRestart = TRUE;
-		}
+		DWORD dwFlags = CDS_UPDATEREGISTRY | CDS_NORESET;
+		if (m == _iDefMonitor) dwFlags |= CDS_SET_PRIMARY;
+
+		LONG ret = ChangeDisplaySettingsEx(devName, &dm, NULL, dwFlags, NULL);
+		if (ret == DISP_CHANGE_SUCCESSFUL) changed.push_back(m);
+		else if (ret == DISP_CHANGE_RESTART) fRestart = TRUE;
+	}
+
+	if (!changed.empty() || fRestart)
+	{
+		LONG commitRet = ChangeDisplaySettingsEx(NULL, NULL, NULL, 0, NULL);
+		if (commitRet == DISP_CHANGE_RESTART) fRestart = TRUE;
+		else if (commitRet != DISP_CHANGE_SUCCESSFUL) changed.clear();
 	}
 
 	if (fRestart)
@@ -235,25 +271,40 @@ BOOL CSettingsDlgProc::OnApply()
 		MONITORRES& mon = _arrResInfo[m];
 		if (fRevert)
 		{
+			printf("hi");
 			DEVMODE dm = {};
 			dm.dmSize = sizeof(dm);
 			dm.dmPelsWidth = mon.current.width;
 			dm.dmPelsHeight = mon.current.height;
-			dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
-			ChangeDisplaySettingsEx((LPCWSTR)ComboBox_GetItemData(_cmbMonitors, m), &dm, NULL, CDS_UPDATEREGISTRY, NULL);
+			dm.dmPosition.x = mon.current.rcPos.left;
+			dm.dmPosition.y = mon.current.rcPos.top;
+			dm.dmFields = DM_POSITION | DM_PELSWIDTH | DM_PELSHEIGHT;
 
+			DWORD dwFlags = CDS_UPDATEREGISTRY | CDS_NORESET;
+			if (mon.current.rcPos.left == 0 && mon.current.rcPos.top == 0)
+			{
+				_iDefMonitor = m;
+				dwFlags |= CDS_SET_PRIMARY;
+			}
+
+			ChangeDisplaySettingsEx((LPCWSTR)ComboBox_GetItemData(_cmbMonitors, m), &dm, NULL, dwFlags, NULL);
 			mon.selected = _FindModeIndex(mon, mon.current.width, mon.current.height);
 		}
 		else
 		{
 			mon.current.width = mon.modes[mon.selected].width;
 			mon.current.height = mon.modes[mon.selected].height;
+			mon.current.rcPos = _monitors[mon.selected].rcDesktop;
 		}
 	}
+	ChangeDisplaySettingsEx(NULL, NULL, NULL, 0, NULL);
 
 	_GetDisplayMonitors();		// positions may have shifted
+	ComboBox_SetCurSel(_cmbMonitors, _iSelMonitor);
+
 	_StackDetachedMonitors();
 	_LoadMonitorModes();
+	_UpdateMonitorCheckboxes();
 	_UpdateMonitorPreview();
 	return 0;
 }
@@ -340,7 +391,7 @@ void CSettingsDlgProc::_GetDisplayMonitors()
 
 			MONITORENTRY entry = {};
 			entry.number = index + 1;
-			entry.fAttached = fAdapterAttached;	
+			entry.fAttached = fAdapterAttached;
 
 			if (EnumDisplaySettings(dev.DeviceName, fAdapterAttached ? ENUM_CURRENT_SETTINGS : ENUM_REGISTRY_SETTINGS, &dm))
 			{
@@ -427,6 +478,7 @@ void CSettingsDlgProc::_GetAllModes()
 			mon.current.height = devMode.dmPelsHeight;
 			mon.current.bpp = devMode.dmBitsPerPel;
 			mon.current.freq = devMode.dmDisplayFrequency;
+			mon.current.rcPos = _monitors[m].rcDesktop;
 		}
 
 		// do all modes of this display

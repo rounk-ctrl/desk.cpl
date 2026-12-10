@@ -14,6 +14,7 @@ typedef struct
 	DWORD height;
 	DWORD freq;
 	DWORD bpp;
+	RECT rcPos;
 } CURRENT_RESINFO;
 
 struct MONITORRES
@@ -46,6 +47,7 @@ private:
 		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
 		MESSAGE_HANDLER(WM_HSCROLL, OnHScroll)
 		COMMAND_HANDLER(1800, CBN_SELCHANGE, OnMonitorChange)
+		COMMAND_HANDLER(1806, BN_CLICKED, OnPrimaryClicked)
 		COMMAND_HANDLER(1822, BN_CLICKED, OnIdentify)
 		COMMAND_HANDLER(1802, BN_CLICKED, OnAdvanced)
 		CHAIN_MSG_MAP(WTL::CPropertyPageImpl<CSettingsDlgProc>)
@@ -54,6 +56,7 @@ private:
 	BOOL OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
 	LRESULT OnHScroll(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
 	BOOL OnMonitorChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
+	BOOL OnPrimaryClicked(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnIdentify(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnApply();
