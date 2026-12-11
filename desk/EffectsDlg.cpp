@@ -1,3 +1,10 @@
+/* ---------------------------------------------------------
+* EffectsDlg.cpp
+*
+* Responsible for the "Effects" dialog
+*
+------------------------------------------------------------*/
+
 #include "pch.h"
 #include "EffectsDlg.h"
 
@@ -46,10 +53,9 @@ BOOL CEffectsDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bH
 	::ComboBox_Enable(_cmbFont, _fSmoothingEnabled);
 
 	// all font smoothing types
-	LPCWSTR items[] = { L"Standard", L"ClearType", };
-	for (int i = 0; i < _countof(items); i++)
+	for (int i = 0; i < 2; i++)
 	{
-		ComboBox_AddString(_cmbFont, items[i]);
+		ComboBox_AddString(_cmbFont, CString(MAKEINTRESOURCE(2625-i)));
 	}
 
 	SystemParametersInfo(SPI_GETFONTSMOOTHINGTYPE, 0, &_iSmoothingType, 0);
@@ -67,10 +73,9 @@ BOOL CEffectsDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bH
 	::ComboBox_Enable(_cmbAnim, _iAnimEnabled > 0 ? 1 : 0);
 
 	// all scroll types
-	LPCWSTR itemsS[] = { L"Fade effect", L"Scroll effect", };
-	for (int i = 0; i < _countof(itemsS); i++)
+	for (int i = 0; i < 2; i++)
 	{
-		ComboBox_AddString(_cmbAnim, itemsS[i]);
+		ComboBox_AddString(_cmbAnim, CString(MAKEINTRESOURCE(2622+i)));
 	}
 
 	BOOL fTooltipFade, fMenuFade;

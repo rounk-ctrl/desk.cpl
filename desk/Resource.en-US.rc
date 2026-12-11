@@ -193,7 +193,8 @@ END
 // String Table
 //
 
-STRINGTABLE DISCARDABLE
+STRINGTABLE 
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 BEGIN
   1480, 	"Type a name for the scheme you want to save."
   1481, 	"Select the scheme you want to delete."
@@ -272,12 +273,14 @@ BEGIN
   2751, 	"%SystemRoot%\\media\\notify.wav"
   2752, 	"chord.wav"
   2753, 	"Windows Logon Sound.wav"
+  3000,     "Error Applying Visual Styles"
+  3001,     "The visual styles could not be applied."
+  3002,     "The visual styles could not be applied because the file failed to load.  %s\n\nDetails:\n%s"
   3005, 	"Error Loading Theme"
-  3008, 	"The theme could not load.  %s\n\nFile: %s"
-  3009, 	"An error occurred deleting the theme.  %s\n\nTheme: %s"
+  3008, 	"The theme could not load.\n\nFile: %1"
+  3009, 	"An error occurred deleting the theme.\n\nTheme: %1"
   3010, 	"Error Deleting Theme"
   3011, 	"The theme could not load because one of the needed theme files could not be found.  This can happen with themes that are not installed or authored correctly.  You should verify that the wallpaper, screensaver, icons, sounds, and other files are in the correct location.\n\nTheme: %s"
   3012, 	"Error Loading Visual Styles"
-  3013, 	"The visual styles could not be loaded because the file failed to load.  %s\n\nDetails:\n%s"
+  3013, 	"The visual styles could not be loaded because the file failed to load."
 END
-

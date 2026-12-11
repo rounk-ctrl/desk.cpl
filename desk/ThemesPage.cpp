@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------
-* Themes page
+* ThemesPage.cpp
 * 
 * Responsible for the "Themes" tab
 * 
@@ -29,13 +29,18 @@ BOOL CThemeDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& 
 	pThemeManager->GetThemeCount(&count);
 	for (int i = 0; i < count; ++i)
 	{
-		ComPtr<ITheme10> pTheme;
+		ComPtr<IUnknown> pTheme;
 		pThemeManager->GetTheme(i, &pTheme);
+		auto themeClass = std::make_unique<CTheme>(pTheme.Get());
 
 		LPWSTR str = nullptr;
-		pTheme->get_DisplayName(&str);
+		themeClass->get_DisplayName(&str);
 
-		ComboBox_AddString(hCombobox, str);
+		LPWSTR pstr = nullptr;
+		themeClass->GetPath(0, &pstr);
+
+		int ind = ComboBox_AddString(hCombobox, str);
+		ComboBox_SetItemData(hCombobox, ind, PathFindFileName(pstr));
 	}
 
 	// select current theme in combobox
@@ -66,7 +71,7 @@ BOOL CThemeDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& 
 		selectedTheme->szColorName.c_str(), selectedTheme->szSizeName.c_str());
 	if (!theme && selectedTheme->szMsstylePath != L"(classic)")
 	{
-		MessageBox(L"The selected visual style could not be loaded.", L"Themes", MB_OK | MB_ICONERROR);
+		ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
 		return FALSE;
 	}
 	pWndPreview = Make<CWindowPreview>(size, wnd, (int)ARRAYSIZE(wnd), PAGETYPE::PT_THEMES, theme, GetDpiForWindow(m_hWnd));
@@ -98,9 +103,9 @@ BOOL CThemeDlgProc::OnThemeComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 	LPWSTR path = nullptr;
 	themeClass->get_VisualStyle(&path);
 
-	if (!SelectVisualStyle(path && PathFileExists(path) ? path : L"(classic)"))
+	if (!SelectVisualStyle(PathFileExists(path) ? path : L"(classic)"))
 	{
-		MessageBox(L"The selected visual style could not be loaded.", L"Themes", MB_OK | MB_ICONERROR);
+		ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
 		return 0;
 	}
 
@@ -110,7 +115,7 @@ BOOL CThemeDlgProc::OnThemeComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 		&& (!theme || !CreateThemedMetricsScheme(GetDpiForWindow(m_hWnd), theme)))
 	{
 		CloseThemeFile(theme);
-		MessageBox(L"The selected visual style could not be loaded.", L"Themes", MB_OK | MB_ICONERROR);
+		ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
 		return 0;
 	}
 	selectedTheme->fMsstyleChanged = true;
@@ -119,11 +124,7 @@ BOOL CThemeDlgProc::OnThemeComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 
 	// set the preview bitmap to the static control
 	HBITMAP ebmp = nullptr;
-	if (FAILED(pWndPreview->GetUpdatedPreviewImage(wnd, theme, &ebmp, UPDATE_ALL)))
-	{
-		MessageBox(L"The selected visual style could not be previewed.", L"Themes", MB_OK | MB_ICONERROR);
-		return 0;
-	}
+	pWndPreview->GetUpdatedPreviewImage(wnd, theme, &ebmp, UPDATE_ALL);
 	SetBitmap(hPreview, ebmp);
 
 	SetModified(TRUE);
@@ -150,7 +151,7 @@ BOOL CThemeDlgProc::OnApply()
 				selectedTheme->szColorName.c_str(), selectedTheme->szSizeName.c_str());
 		if (!theme)
 		{
-			MessageBox(L"The selected visual style could not be loaded.", L"Themes", MB_OK | MB_ICONERROR);
+			ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
 			return PSNRET_INVALID_NOCHANGEPAGE;
 		}
 		CloseThemeFile(theme);
@@ -162,7 +163,7 @@ BOOL CThemeDlgProc::OnApply()
 				|| !SetSystemVisualStyle || FAILED(SetSystemVisualStyle(selectedTheme->szMsstylePath.c_str(),
 					selectedTheme->szColorName.c_str(), selectedTheme->szSizeName.c_str(), AT_NONE)))))
 	{
-		MessageBox(L"The selected theme could not be applied.", L"Themes", MB_OK | MB_ICONERROR);
+		ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3001), MAKEINTRESOURCE(3000), MB_OK | MB_ICONERROR);
 		return PSNRET_INVALID_NOCHANGEPAGE;
 	}
 
@@ -191,7 +192,7 @@ BOOL CThemeDlgProc::OnSetActive()
 			selectedTheme->szColorName.c_str(), selectedTheme->szSizeName.c_str());
 		if (!theme && selectedTheme->szMsstylePath != L"(classic)")
 		{
-			MessageBox(L"The selected visual style could not be loaded.", L"Themes", MB_OK | MB_ICONERROR);
+			ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
 			return 0;
 		}
 		HBITMAP ebmp = nullptr;

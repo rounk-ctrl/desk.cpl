@@ -366,6 +366,15 @@ public:
 		}
 	}
 
+	STDMETHODIMP get_DisplayName(LPWSTR* pszName)
+	{
+		if (th24h2) return th24h2->get_DisplayName(pszName);
+		if (th1903) return th1903->get_DisplayName(pszName);
+		if (th1809) return th1809->get_DisplayName(pszName);
+		if (th10) return th10->get_DisplayName(pszName);
+		return NULL;
+	};
+
 	STDMETHODIMP get_background(LPWSTR* path)
 	{
 		if (th24h2) return th24h2->get_Background(path);
@@ -426,6 +435,15 @@ public:
 		if (th1903) return th1903->GetColor(index, clr);
 		if (th1809) return th1809->GetColor(index, clr);
 		if (th10) return th10->GetColor(index, clr);
+		return NULL;
+	}
+
+	STDMETHODIMP GetPath(unsigned short a1, LPWSTR* pszOut)
+	{
+		if (th24h2) return th24h2->GetPath(a1, pszOut);
+		if (th1903) return th1903->GetPath(a1, pszOut);
+		if (th1809) return th1809->GetPath(a1, pszOut);
+		if (th10) return th10->GetPath(a1, pszOut);
 		return NULL;
 	}
 

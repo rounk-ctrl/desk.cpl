@@ -1,5 +1,5 @@
 ﻿/* ---------------------------------------------------------
-* Background page
+* BackgroundPage.cpp
 *
 * Responsible for the "Desktop" tab
 *
@@ -194,7 +194,6 @@ BOOL CBackgroundDlgProc::OnBrowse(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 
 		// the first element from the array
 		hr = pfd->SetFileTypeIndex(1);
-
 		pfd->SetTitle(L"Browse");
 
 		// Show the dialog

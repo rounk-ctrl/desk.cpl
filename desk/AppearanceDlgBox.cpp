@@ -1,3 +1,10 @@
+/* ---------------------------------------------------------
+* AppearanceDlgBox.cpp
+*
+* Responsible for the "Advanced Appearance" dialog
+*
+------------------------------------------------------------*/
+
 #include "pch.h"
 #include "AppearanceDlgBox.h"
 #include "cscheme.h"

@@ -1,3 +1,10 @@
+/* ---------------------------------------------------------
+* ThemeChngDlg.cpp
+*
+* Responsible for the "Reverting" dialog
+*
+------------------------------------------------------------*/
+
 #include "pch.h"
 #include "ThemeChngDlg.h"
 
@@ -11,9 +18,9 @@ BOOL CThemeChngDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& 
 	::SendMessage(_wndQuestion, STM_SETICON, (WPARAM)hIcon, 0);
 	DestroyIcon(hIcon);
 
-	WCHAR text[32];
-	StringCchPrintf(text, ARRAYSIZE(text), L"Reverting in %d seconds", _timerCount);
-	::SetWindowText(_wndTimerText, text);
+	CString msg;
+	msg.Format(2640, _timerCount);
+	::SetWindowText(_wndTimerText, msg);
 
 	SetTimer(67, 1000);
 	return 0;
@@ -25,8 +32,8 @@ BOOL CThemeChngDlg::OnTimer(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHand
 	{
 		if (_timerCount > 0)
 		{
-			WCHAR text[32];
-			StringCchPrintf(text, ARRAYSIZE(text), L"Reverting in %d seconds", _timerCount--);
+			CString text;
+			text.Format(2640, _timerCount--);
 			::SetWindowText(_wndTimerText, text);
 		}
 		else

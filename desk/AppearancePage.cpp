@@ -1,3 +1,10 @@
+/* ---------------------------------------------------------
+* AppearancePage.cpp
+*
+* Responsible for the "Appearance" tab
+*
+------------------------------------------------------------*/
+
 #include "pch.h"
 #include "AppearanceDlgBox.h"
 #include "AppearancePage.h"
@@ -168,7 +175,7 @@ BOOL CAppearanceDlgProc::OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandle
 	if (!theme && selectedTheme->szMsstylePath != L"(classic)")
 	{
 		themePreviewValid = FALSE;
-		MessageBox(L"The selected visual style could not be loaded.", L"Appearance", MB_OK | MB_ICONERROR);
+		ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
 		return 0;
 	}
 
@@ -194,7 +201,7 @@ BOOL CAppearanceDlgProc::OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandle
 						{
 							CloseThemeFile(theme);
 							themePreviewValid = FALSE;
-							MessageBox(L"The selected visual style could not be loaded.", L"Appearance", MB_OK | MB_ICONERROR);
+							ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
 							return 0;
 						}
 						lastUsedClr = NcGetSysColor(COLOR_BACKGROUND);
@@ -217,7 +224,6 @@ BOOL CAppearanceDlgProc::OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandle
 	HBITMAP ebmp = nullptr;
 	themePreviewValid = SUCCEEDED(pWndPreview->GetUpdatedPreviewImage(wnd, theme, &ebmp, UPDATE_SOLIDCLR | UPDATE_WINDOW));
 	if (themePreviewValid) SetBitmap(hPreviewWnd, ebmp);
-	else MessageBox(L"The selected visual style could not be previewed.", L"Appearance", MB_OK | MB_ICONERROR);
 	return 0;
 }
 
@@ -255,7 +261,7 @@ BOOL CAppearanceDlgProc::_UpdateThemePreview()
 
 failed:
 	themePreviewValid = FALSE;
-	MessageBox(L"The selected visual style could not be loaded.", L"Appearance", MB_OK | MB_ICONERROR);
+	ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
 	return FALSE;
 }
 
@@ -267,7 +273,7 @@ BOOL CAppearanceDlgProc::OnComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 	if (!SelectVisualStyle(data))
 	{
 		ComboBox_SetCurSel(hThemesCombobox, _FindCurrentIndex());
-		MessageBox(L"The selected visual style could not be loaded.", L"Appearance", MB_OK | MB_ICONERROR);
+		ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
 		return 0;
 	}
 	themeSelected = TRUE;
@@ -365,7 +371,7 @@ BOOL CAppearanceDlgProc::OnApply()
 			|| !SetSystemVisualStyle || FAILED(SetSystemVisualStyle(selectedTheme->szMsstylePath.c_str(),
 				selectedTheme->szColorName.c_str(), selectedTheme->szSizeName.c_str(), AT_NONE)))
 		{
-			MessageBox(L"The selected visual style could not be applied.", L"Appearance", MB_OK | MB_ICONERROR);
+			ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3001), MAKEINTRESOURCE(3000), MB_OK | MB_ICONERROR);
 			return PSNRET_INVALID_NOCHANGEPAGE;
 		}
 	}
@@ -375,7 +381,7 @@ BOOL CAppearanceDlgProc::OnApply()
 		int elements[29] = { 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28 };
 		if (!SetSysColors(29, elements, selectedTheme->selectedScheme->rgb))
 		{
-			MessageBox(L"The selected colors could not be applied.", L"Appearance", MB_OK | MB_ICONERROR);
+			ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3001), MAKEINTRESOURCE(3000), MB_OK | MB_ICONERROR);
 			return PSNRET_INVALID_NOCHANGEPAGE;
 		}
 
@@ -404,7 +410,7 @@ BOOL CAppearanceDlgProc::OnApply()
 		if (!SystemParametersInfo(SPI_SETICONTITLELOGFONT, sizeof(LOGFONT), (PVOID)&lfIcon, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)
 			|| !SystemParametersInfo(SPI_SETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICSW), (PVOID)&ncm, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE))
 		{
-			MessageBox(L"The selected window metrics could not be applied.", L"Appearance", MB_OK | MB_ICONERROR);
+			ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3001), MAKEINTRESOURCE(3000), MB_OK | MB_ICONERROR);
 			return PSNRET_INVALID_NOCHANGEPAGE;
 		}
 
@@ -519,23 +525,23 @@ void CAppearanceDlgProc::_UpdateFontBox(LPWSTR data)
 		{
 			if (data->variant & HAS_NORMAL)
 			{
-				int i = ComboBox_AddString(hSizeCombobox, L"Normal");
+				int i = ComboBox_AddString(hSizeCombobox, CString(MAKEINTRESOURCE(2019)));
 				ComboBox_SetItemData(hSizeCombobox, i, &schemeMap[data->schemeMapIndex]);
 			}
 			if (data->variant & HAS_EXTRA_LARGE)
 			{
-				int i = ComboBox_AddString(hSizeCombobox, L"Extra Large");
+				int i = ComboBox_AddString(hSizeCombobox, CString(MAKEINTRESOURCE(2021)));
 				ComboBox_SetItemData(hSizeCombobox, i, &schemeMap[data->schemeMapIndex + 1]);
 			}
 			if (data->variant & HAS_LARGE)
 			{
-				int i = ComboBox_AddString(hSizeCombobox, L"Large");
+				int i = ComboBox_AddString(hSizeCombobox, CString(MAKEINTRESOURCE(2020)));
 				ComboBox_SetItemData(hSizeCombobox, i, &schemeMap[data->schemeMapIndex + 2]);
 			}
 		}
 		else
 		{
-			ComboBox_AddString(hSizeCombobox, L"Normal");
+			ComboBox_AddString(hSizeCombobox, CString(MAKEINTRESOURCE(2019)));
 		}
 	}
 	else

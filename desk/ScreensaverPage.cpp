@@ -1,3 +1,10 @@
+/* ---------------------------------------------------------
+* ScreensaverPage.cpp
+*
+* Responsible for the "Screen Saver" tab
+*
+------------------------------------------------------------*/
+
 #include "pch.h"
 #include "ScreensaverPage.h"
 #include "desk.h"

@@ -34,6 +34,7 @@
 #include <atlapp.h>
 #include <atldlgs.h>
 #include <atlcrack.h>
+#include <atlstr.h>
 
 
 #include <SetupAPI.h>

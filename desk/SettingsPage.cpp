@@ -1,4 +1,11 @@
-﻿#include "pch.h"
+﻿/* ---------------------------------------------------------
+* SettingsPage.cpp
+*
+* Responsible for the "Settings" tab
+*
+------------------------------------------------------------*/
+
+#include "pch.h"
 #include "SettingsPage.h"
 #include "helper.h"
 #include "desk.h"
@@ -403,9 +410,13 @@ void CSettingsDlgProc::_GetDisplayMonitors()
 			}
 
 			CA2W wideName(monitorName);
-			WCHAR name[256] = {};
-			StringCchPrintf(name, ARRAYSIZE(name), L"%d. %s on %s", count,
-				found ? (LPCWSTR)wideName : ddMon.DeviceString, dev.DeviceString);
+			CString name;
+			name.FormatMessage(
+				2641,
+				count,
+				found ? wideName : ddMon.DeviceString,
+				dev.DeviceString
+			);
 
 			int index = ComboBox_AddString(_cmbMonitors, name);
 			ComboBox_SetItemData(_cmbMonitors, index, StrDup(dev.DeviceName));	// used to find current monitor later 
@@ -556,8 +567,8 @@ void CSettingsDlgProc::_SetTrackbarModes(int modenum)
 	mon.selected = modenum;
 	SendMessage(_trackResolution, TBM_SETPOS, TRUE, (LPARAM)modenum);
 
-	WCHAR str[64];
-	StringCchPrintf(str, ARRAYSIZE(str), L"%d X %d pixels", mon.modes[modenum].width, mon.modes[modenum].height);
+	CString str;
+	str.Format(2661, mon.modes[modenum].width, mon.modes[modenum].height);
 	::SetWindowText(_textCurrentRes, str);
 
 	if (_iSelMonitor < (int)_monitors.size())
@@ -580,27 +591,27 @@ void CSettingsDlgProc::_BuildColorList()
 	{
 		if (mon.bpps[i] == 4)
 		{
-			int index = ComboBox_AddString(_cmbColors, L"Lowest (4 bit)");
+			int index = ComboBox_AddString(_cmbColors, CString(MAKEINTRESOURCE(2655)));
 			ComboBox_SetItemData(_cmbColors, index, 4);
 		}
 		if (mon.bpps[i] == 8)
 		{
-			int index = ComboBox_AddString(_cmbColors, L"Low (8 bit)");
+			int index = ComboBox_AddString(_cmbColors, CString(MAKEINTRESOURCE(2656)));
 			ComboBox_SetItemData(_cmbColors, index, 8);
 		}
 		if (mon.bpps[i] == 16)
 		{
-			int index = ComboBox_AddString(_cmbColors, L"Medium (16 bit)");
+			int index = ComboBox_AddString(_cmbColors, CString(MAKEINTRESOURCE(2658)));
 			ComboBox_SetItemData(_cmbColors, index, 16);
 		}
 		if (mon.bpps[i] == 24)
 		{
-			int index = ComboBox_AddString(_cmbColors, L"High (24 bit)");
+			int index = ComboBox_AddString(_cmbColors, CString(MAKEINTRESOURCE(2659)));
 			ComboBox_SetItemData(_cmbColors, index, 24);
 		}
 		if (mon.bpps[i] == 32)
 		{
-			int index = ComboBox_AddString(_cmbColors, L"Highest (32 bit)");
+			int index = ComboBox_AddString(_cmbColors, CString(MAKEINTRESOURCE(2660)));
 			ComboBox_SetItemData(_cmbColors, index, 32);
 		}
 	}
