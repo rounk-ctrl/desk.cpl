@@ -1,6 +1,7 @@
 #pragma once
 #include "pch.h"
 #include "wndprvw.h"
+#include "WTLColorButton.h"
 
 enum ACTIVEBUTTONS
 {
@@ -55,6 +56,11 @@ private:
 		COMMAND_ID_HANDLER(IDCANCEL, OnCancel)
 	END_MSG_MAP()
 
+	CWTLColorButton m_btnColor1;
+	CWTLColorButton m_btnColor2;
+	CWTLColorButton m_btnFontColor;
+
+
 	BOOL OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
 	void OnClose();
 	LRESULT OnOK(UINT uNotifyCode, int nID, HWND hWnd, BOOL& bHandled);
@@ -70,7 +76,6 @@ private:
 
 	void _UpdateControls(SCHEMEINFO* info);
 	void _UpdateBitmaps(SCHEMEINFO* info);
-	void _UpdateColorButton(HWND hButton, bool isActive, COLORREF color);
 	void _UpdateSizeItem(SCHEMEINFO* info);
 	void _UpdateFont(SCHEMEINFO* info);
 

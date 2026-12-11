@@ -87,6 +87,9 @@
     <ClInclude Include="monprvw.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="WTLColorButton.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="dllmain.cpp">

@@ -324,6 +324,7 @@
     <ClInclude Include="todo.h" />
     <ClInclude Include="uxtheme.h" />
     <ClInclude Include="version.h" />
+    <ClInclude Include="WTLColorButton.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="AppearanceDlgBox.cpp" />

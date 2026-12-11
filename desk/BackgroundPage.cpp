@@ -34,7 +34,7 @@ void SlideshowWorkerThread(void* lpParam)
 	CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
 
 	BOOL isEn = 0;
-	auto themeClass = std::make_unique<CTheme>(data->iTheme);
+	auto themeClass = std::make_unique<::CTheme>(data->iTheme);
 	themeClass->IsSlideshowEnabled(&isEn);
 
 	if (isEn)
@@ -70,6 +70,8 @@ BOOL CBackgroundDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, B
 	selCount = 0;
 	fWallpaperApply = TRUE;
 	selectedTheme->fSlideshowSelection = selectedTheme->wallpaperType == WT_SLIDESHOW;
+
+	m_btnColor.SubclassWindow(GetDlgItem(1207));
 
 	if (!currentITheme)
 	{
@@ -241,16 +243,11 @@ BOOL CBackgroundDlgProc::OnBrowse(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 
 BOOL CBackgroundDlgProc::OnColorPick(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 {
-	CHOOSECOLOR cc = { 0 };
-	if (ColorPicker(GetDeskopColor(), hWnd, &cc) == TRUE)
-	{
-		selectedTheme->newColor = cc.rgbResult;
+	selectedTheme->newColor = m_btnColor.GetColor();
+	_UpdateButtonBmp();
+	_UpdatePreview(UPDATE_SOLIDCLR);
 
-		_UpdateButtonBmp();
-		_UpdatePreview(UPDATE_SOLIDCLR);
-
-		SetModified(TRUE);
-	}
+	SetModified(TRUE);
 	return 0;
 }
 
@@ -558,11 +555,7 @@ void CBackgroundDlgProc::SelectCurrentWallpaper()
 
 void CBackgroundDlgProc::_UpdateButtonBmp()
 {
-	HBITMAP hBmp;
-	GetSolidBtnBmp(GetDeskopColor(), GetDpiForWindow(m_hWnd), GetClientSIZE(GetDlgItem(1207)), &hBmp);
-	HBITMAP hOld = Button_SetBitmap(GetDlgItem(1207), hBmp);
-	DeleteBitmap(hOld);
-	DeleteBitmap(hBmp);
+	m_btnColor.SetColor(GetDeskopColor());
 }
 
 void CBackgroundDlgProc::_UpdatePreview(UINT uFlags)

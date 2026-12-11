@@ -29,9 +29,11 @@
 #endif
 
 #include <atlbase.h>
-#include <atlcom.h>
-#include <atlwin.h>
 #include <atlapp.h>
+#include <atlwin.h>
+#include <atlctrls.h>
+#include <atlmisc.h>
+#include <atlgdi.h>
 #include <atldlgs.h>
 #include <atlcrack.h>
 #include <atlstr.h>

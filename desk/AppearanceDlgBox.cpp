@@ -100,6 +100,9 @@ BOOL CAppearanceDlgBox::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BO
 	size = GetClientSIZE(hPreview);
 
 	SetWindowSubclass(hPreview, PreviewSubclassProc, 0, (DWORD_PTR)this);
+	m_btnColor1.SubclassWindow(hColor1);
+	m_btnColor2.SubclassWindow(hColor2);
+	m_btnFontColor.SubclassWindow(hFontColor);
 
 	for (int i = 1; i < 28; ++i) // 28
 	{
@@ -170,25 +173,22 @@ BOOL CAppearanceDlgBox::OnColorPick(UINT code, UINT id, HWND hWnd, BOOL& bHandle
 	int index = ComboBox_GetCurSel(hElementCombobox);
 	SCHEMEINFO* tinfo = (SCHEMEINFO*)ComboBox_GetItemData(hElementCombobox, index);
 
-	COLORREF clr{};
-	if (id == 1135) clr = NcGetSysColor(tinfo->color1Target);
-	if (id == 1136) clr = NcGetSysColor(tinfo->fontColorTarget);
-	if (id == 1141) clr = NcGetSysColor(tinfo->color2Target);
-
-	CHOOSECOLOR cc = { 0 };
-	if (ColorPicker(clr, hWnd, &cc) == TRUE)
+	if (id == 1135)
 	{
-		_UpdateColorButton(hWnd, true, cc.rgbResult);
-		
-		WORD target;
-		if (id == 1135) target = tinfo->color1Target;
-		if (id == 1136) target = tinfo->fontColorTarget;
-		if (id == 1141) target = tinfo->color2Target;
-		selectedTheme->selectedScheme->rgb[target] = cc.rgbResult;
-		if (id == 1135 && tinfo->color1Target == COLOR_DESKTOP) selectedTheme->newColor = cc.rgbResult;
-
-		_UpdatePreview(TRUE);
+		selectedTheme->selectedScheme->rgb[tinfo->color1Target] = m_btnColor1.GetColor();
 	}
+	if (id == 1136)
+	{
+		selectedTheme->selectedScheme->rgb[tinfo->fontColorTarget] = m_btnFontColor.GetColor();
+	}
+	if (id == 1141)
+	{
+		selectedTheme->selectedScheme->rgb[tinfo->color2Target] = m_btnColor2.GetColor();
+
+	}
+	if (id == 1135 && tinfo->color1Target == COLOR_DESKTOP) selectedTheme->newColor = m_btnColor1.GetColor();
+
+	_UpdatePreview(TRUE);
 	return 0;
 }
 
@@ -327,27 +327,15 @@ void CAppearanceDlgBox::_UpdateControls(SCHEMEINFO* info)
 
 void CAppearanceDlgBox::_UpdateBitmaps(SCHEMEINFO* info)
 {
-	_UpdateColorButton(hColor1, info->activeButton & ACTIVE_COLOR1, NcGetSysColor(info->color1Target));
+	m_btnColor1.SetColor(info->activeButton & ACTIVE_COLOR1 ? NcGetSysColor(info->color1Target) : CLR_NONE);
 	// HACKHACK
 	if (info->color1Target == COLOR_BACKGROUND)
 	{
-		_UpdateColorButton(hColor1, info->activeButton & ACTIVE_COLOR1, GetDeskopColor());
-	}
-	_UpdateColorButton(hColor2, info->activeButton & ACTIVE_COLOR2, NcGetSysColor(info->color2Target));
-	_UpdateColorButton(hFontColor, info->activeButton & ACTIVE_FONTCOLOR, NcGetSysColor(info->fontColorTarget));
-}
-
-void CAppearanceDlgBox::_UpdateColorButton(HWND hButton, bool isActive, COLORREF color)
-{
-	HBITMAP bmp = NULL;
-	if (isActive)
-	{
-		GetSolidBtnBmp(color, GetDpiForWindow(m_hWnd), GetClientSIZE(hButton), &bmp);
+		m_btnColor1.SetColor(info->activeButton & ACTIVE_COLOR1 ? GetDeskopColor() : CLR_NONE);
 	}
 
-	HBITMAP hOld = Button_SetBitmap(hButton, bmp);
-	DeleteBitmap(hOld);
-	DeleteBitmap(bmp);
+	m_btnColor2.SetColor(info->activeButton & ACTIVE_COLOR2 ? NcGetSysColor(info->color2Target) : CLR_NONE);
+	m_btnFontColor.SetColor(info->activeButton & ACTIVE_FONTCOLOR ? NcGetSysColor(info->fontColorTarget) : CLR_NONE);
 }
 
 void CAppearanceDlgBox::_UpdateSizeItem(SCHEMEINFO* info)

@@ -1,6 +1,7 @@
 #pragma once
 #include "pch.h"
 #include "wndprvw.h"
+#include "WTLColorButton.h"
 
 #define WM_SLIDESHOW_BEGIN  (WM_USER + 1)  // deselect all
 #define WM_ADD_SLIDESHOW_ITEMS (WM_USER + 2)  // select wallpaper
@@ -27,6 +28,7 @@ private:
         CHAIN_MSG_MAP(WTL::CPropertyPageImpl<CBackgroundDlgProc>)
     END_MSG_MAP()
 
+    CWTLColorButton m_btnColor;
 
     BOOL OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
     BOOL OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
