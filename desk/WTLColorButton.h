@@ -348,7 +348,7 @@ private:
 		DrawPushButton(m_hWnd, dc.m_hDC, rcClient, bEnabled, m_bHot, m_bPushed);
 
 		CRect rcInner = rcClient;
-		rcInner.DeflateRect(4, 4);
+		rcInner.DeflateRect(MulDiv(4, GetDpiForWindow(m_hWnd), 96), MulDiv(4, GetDpiForWindow(m_hWnd), 96));
 		if (m_bPushed) rcInner.OffsetRect(1, 1);
 
 		CRect rcArrow = rcInner;
@@ -370,11 +370,13 @@ private:
 		if (rcSwatch.Width() > 2 && rcSwatch.Height() > 2)
 		{
 			if (bEnabled && m_clrColor != CLR_NONE && m_clrColor != CLR_DEFAULT)
+			{
 				dc.FillSolidRect(&rcSwatch, m_clrColor);
 
-			CBrush brBorder;
-			brBorder.CreateSolidBrush(::GetSysColor(bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT));
-			dc.FrameRect(&rcSwatch, brBorder);
+				CBrush brBorder;
+				brBorder.CreateSolidBrush(::GetSysColor(bEnabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT));
+				dc.FrameRect(&rcSwatch, brBorder);
+			}
 		}
 
 		if (::GetFocus() == m_hWnd && bEnabled)

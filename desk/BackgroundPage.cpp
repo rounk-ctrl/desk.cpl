@@ -244,6 +244,8 @@ BOOL CBackgroundDlgProc::OnBrowse(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 BOOL CBackgroundDlgProc::OnColorPick(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 {
 	selectedTheme->newColor = m_btnColor.GetColor();
+	if (selectedTheme->selectedScheme)
+		selectedTheme->selectedScheme->rgb[COLOR_BACKGROUND] = selectedTheme->newColor;
 	_UpdateButtonBmp();
 	_UpdatePreview(UPDATE_SOLIDCLR);
 
@@ -383,7 +385,14 @@ BOOL CBackgroundDlgProc::OnApply()
 	}
 	if (selectedTheme->newColor != 0xB0000000)
 	{
-		pDesktopWallpaper->SetBackgroundColor(selectedTheme->newColor);
+		COLORREF clr = selectedTheme->newColor;
+		if (selectedTheme->selectedScheme)
+			selectedTheme->selectedScheme->rgb[COLOR_BACKGROUND] = clr;
+
+		pDesktopWallpaper->SetBackgroundColor(clr);
+		int elem = COLOR_BACKGROUND;
+		SetSysColors(1, &elem, &clr);
+
 		selectedTheme->newColor = 0xB0000000;
 	}
 	if (selectedTheme->customWallpaperSelection)

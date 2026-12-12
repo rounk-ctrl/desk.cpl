@@ -10,6 +10,7 @@
 #include "cscheme.h"
 #include "helper.h"
 using namespace Microsoft::WRL::Details;
+#define CUSTOM_SCHEME 0x8
 
 LRESULT CALLBACK PreviewSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR dwRefData)
 {
@@ -104,6 +105,28 @@ BOOL CAppearanceDlgBox::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BO
 	m_btnColor2.SubclassWindow(hColor2);
 	m_btnFontColor.SubclassWindow(hFontColor);
 
+	if (selectedTheme->selectedScheme)
+	{
+		SCHEMEDATA* pCopy = (SCHEMEDATA*)malloc(sizeof(SCHEMEDATA));
+		if (pCopy)
+		{
+			memcpy(pCopy, selectedTheme->selectedScheme, sizeof(SCHEMEDATA));
+			if (selectedTheme->selectedScheme->variant == CUSTOM_SCHEME)
+				free(selectedTheme->selectedScheme);
+			pCopy->variant = CUSTOM_SCHEME;
+			selectedTheme->selectedScheme = pCopy;
+		}
+	}
+	else
+	{
+		CreateBlankScheme();
+	}
+
+	if (selectedTheme->selectedScheme)
+	{
+		selectedTheme->selectedScheme->rgb[COLOR_DESKTOP] = GetDeskopColor();
+	}
+
 	for (int i = 1; i < 28; ++i) // 28
 	{
 		WCHAR szBuffer[40];
@@ -129,8 +152,6 @@ BOOL CAppearanceDlgBox::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BO
 		ComboBox_AddString(hFontCmb, fontInfo->ppFontList[i]);
 	}
 
-	// create a dummy scheme
-	CreateBlankScheme();
 
 	pWndPreview = Make<CWindowPreview>(size, wnd, (int)ARRAYSIZE(wnd), PAGETYPE::PT_APPEARANCE, nullptr, GetDpiForWindow(m_hWnd));
 	Microsoft::WRL::ComPtr<IWindowConfig> pConfig;

@@ -74,12 +74,6 @@ BOOL CAppearanceDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, B
 		}
 	}
 
-	if (selectedTheme->newColor == NULL)
-	{
-		selectedTheme->useDesktopColor = true;
-		selectedTheme->newColor = 0xB0000000;
-	}
-
 	WCHAR msstyledir[MAX_PATH];
 	ExpandEnvironmentStrings(L"%windir%\\Resources\\Themes", msstyledir, MAX_PATH);
 	LPCWSTR extensions[] = { L".msstyles" };
@@ -162,10 +156,7 @@ BOOL CAppearanceDlgProc::OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL
 
 BOOL CAppearanceDlgProc::OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 {
-	static COLORREF lastUsedClr = 0xB0000000;
-
-	selectedTheme->newColor = lastUsedClr;
-	if (themeSelected) selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
+	COLORREF prevColor = selectedTheme->newColor;
 
 	CAppearanceDlgBox dlg;
 	int ret = (int)dlg.DoModal();
@@ -181,6 +172,8 @@ BOOL CAppearanceDlgProc::OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandle
 
 	if (ret == 1)
 	{
+		selectedTheme->newColor = prevColor;
+
 		if (selectedTheme->selectedScheme)
 		{
 			if (selectedTheme->selectedScheme->variant == CUSTOM_SCHEME)
@@ -195,17 +188,17 @@ BOOL CAppearanceDlgProc::OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandle
 				LPWSTR data = (LPWSTR)ComboBox_GetItemData(hThemesCombobox, i);
 				if (StrCmpI(data, L"(classic)") != 0)
 				{
-					if (themeSelected)
+					if (!CreateThemedMetricsScheme(GetDpiForWindow(m_hWnd), theme))
 					{
-						if (!CreateThemedMetricsScheme(GetDpiForWindow(m_hWnd), theme))
-						{
-							CloseThemeFile(theme);
-							themePreviewValid = FALSE;
-							ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
-							return 0;
-						}
-						lastUsedClr = NcGetSysColor(COLOR_BACKGROUND);
-						selectedTheme->newColor = lastUsedClr;
+						CloseThemeFile(theme);
+						themePreviewValid = FALSE;
+						ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
+						return 0;
+					}
+					if (selectedTheme->selectedScheme)
+					{
+						selectedTheme->selectedScheme->rgb[COLOR_BACKGROUND] =
+							(selectedTheme->newColor != 0xB0000000) ? selectedTheme->newColor : GetDeskopColor();
 					}
 				}
 				else
@@ -218,7 +211,6 @@ BOOL CAppearanceDlgProc::OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandle
 	else
 	{
 		SetModified(TRUE);
-		lastUsedClr = NcGetSysColor(COLOR_BACKGROUND);
 	}
 
 	HBITMAP ebmp = nullptr;
@@ -248,7 +240,11 @@ BOOL CAppearanceDlgProc::_UpdateThemePreview()
 			CloseThemeFile(theme);
 			goto failed;
 		}
-		selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
+		if (selectedTheme->selectedScheme)
+		{
+			selectedTheme->selectedScheme->rgb[COLOR_BACKGROUND] =
+				(selectedTheme->newColor != 0xB0000000) ? selectedTheme->newColor : GetDeskopColor();
+		}
 	}
 	{
 		HBITMAP bitmap = nullptr;
@@ -280,6 +276,7 @@ BOOL CAppearanceDlgProc::OnComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 	_UpdateColorBox(data);
 	_UpdateFontBox(data);
 	selectedTheme->fThemePgMsstyleUpdate = true;
+	selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
 	_UpdateThemePreview();
 	SetModified(TRUE);
 	return 0;
@@ -297,6 +294,7 @@ BOOL CAppearanceDlgProc::OnClrComboboxChange(UINT code, UINT id, HWND hWnd, BOOL
 	}
 	_UpdateFontBox(const_cast<LPWSTR>(selectedTheme->szMsstylePath.c_str()));
 	selectedTheme->fThemePgMsstyleUpdate = true;
+	selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
 	_UpdateThemePreview();
 	SetModified(TRUE);
 	return 0;
@@ -377,7 +375,7 @@ BOOL CAppearanceDlgProc::OnApply()
 	}
 
 	if (selectedTheme->selectedScheme)
-	{ 
+	{
 		int elements[29] = { 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28 };
 		if (!SetSysColors(29, elements, selectedTheme->selectedScheme->rgb))
 		{
@@ -519,7 +517,7 @@ void CAppearanceDlgProc::_UpdateFontBox(LPWSTR data)
 		if (selectedTheme->selectedScheme && selectedTheme->selectedScheme->variant == CUSTOM_SCHEME)
 			free(selectedTheme->selectedScheme);
 		selectedTheme->selectedScheme = data;
-		selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
+		//selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
 
 		if (data)
 		{
@@ -641,12 +639,12 @@ void CAppearanceDlgProc::_FilterHiddenThemes()
 	DWORD cbData = 0;
 	DWORD type = 0;
 
-	LONG status = RegGetValue(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Control Panel\\Cpls\\desk.cpl", 
+	LONG status = RegGetValue(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Control Panel\\Cpls\\desk.cpl",
 		L"HideMsstyles", RRF_RT_REG_MULTI_SZ, &type, nullptr, &cbData);
 	if (status != ERROR_SUCCESS) return;
 
 	wchar_t* buffer = (wchar_t*)malloc(cbData);
-	status = RegGetValue(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Control Panel\\Cpls\\desk.cpl", 
+	status = RegGetValue(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Control Panel\\Cpls\\desk.cpl",
 		L"HideMsstyles", RRF_RT_REG_MULTI_SZ, &type, buffer, &cbData);
 
 	wchar_t* ptr = buffer;
@@ -660,12 +658,12 @@ void CAppearanceDlgProc::_FilterHiddenThemes()
 		ExpandEnvironmentStrings(str, path, MAX_PATH);
 
 		msstyle.erase(
-			std::remove_if(msstyle.begin(), msstyle.end(), 
+			std::remove_if(msstyle.begin(), msstyle.end(),
 				[&](LPWSTR& lstr)
 				{
 					return StrCmpI(lstr, path) == 0;
 				})
-			,msstyle.end());
+			, msstyle.end());
 
 		ptr += len;
 		free(str);
