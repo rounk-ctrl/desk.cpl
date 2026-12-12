@@ -8,7 +8,11 @@ using namespace Gdiplus;
 
 // fix
 static const Color CLR_BACK(SPLIT_COLORREF(GetSysColor(COLOR_APPWORKSPACE)));
+#ifdef VISTA
+static const Color CLR_FILL(0, 0, 0);
+#else
 static const Color CLR_FILL(0, 84, 166);
+#endif
 static const Color CLR_TEXT(255, 255, 255);
 static const Color CLR_FRAME(58, 110, 197);		// selection outline
 
@@ -17,6 +21,10 @@ CMonitorPreview::CMonitorPreview(SIZE const& sizePreview, int dpi)
 	_sizePreview = sizePreview;
 	_dpiWindow = dpi;
 	_bmpMonitor = Gdiplus::Bitmap::FromResource(g_hinst, MAKEINTRESOURCEW(IDB_BITMAP1));
+
+#ifdef VISTA
+	_fForceMulMon = TRUE;
+#endif
 }
 
 CMonitorPreview::~CMonitorPreview()
@@ -66,7 +74,7 @@ HRESULT CMonitorPreview::_CalculateLayout()
 	_rcIcons.clear();
 	if (_entries.empty()) return S_OK;
 
-	if (_entries.size() == 1 && _bmpMonitor)
+	if (_entries.size() == 1 && _bmpMonitor && !_fForceMulMon)
 	{
 		int monW = (int)_bmpMonitor->GetWidth();
 		int monH = (int)_bmpMonitor->GetHeight();
@@ -123,7 +131,7 @@ HRESULT CMonitorPreview::_ComposePreview(HBITMAP* pbOut)
 	if (_sizePreview.cx <= 0 || _sizePreview.cy <= 0) return E_FAIL;
 	Bitmap bmp(GETSIZE(_sizePreview), PixelFormat32bppARGB);
 	Graphics g(&bmp);
-	if (_entries.size() == 1 && _bmpMonitor && _bmpMonitor->GetLastStatus() == Ok)
+	if (_entries.size() == 1 && _bmpMonitor && _bmpMonitor->GetLastStatus() == Ok && !_fForceMulMon)
 	{
 		g.SetInterpolationMode(InterpolationModeInvalid);
 

@@ -109,15 +109,15 @@ void SlideshowWorkerThread(void* lpParam)
 
 BOOL CBackgroundDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
 {
-	hListView = GetDlgItem(1202);
-	hBackPreview = GetDlgItem(1200);
-	hPosCombobox = GetDlgItem(1205);
+	hListView = GetDlgItem(30048);
+	hBackPreview = GetDlgItem(30053);
+	hPosCombobox = GetDlgItem(30051);
 	backPreviewSize = GetClientSIZE(hBackPreview);
 	selCount = 0;
 	fWallpaperApply = FALSE;
 	selectedTheme->fSlideshowSelection = selectedTheme->wallpaperType == WT_SLIDESHOW;
 
-	m_btnColor.SubclassWindow(GetDlgItem(1207));
+	m_btnColor.SubclassWindow(GetDlgItem(30054));
 
 	if (!currentITheme)
 	{

@@ -85,7 +85,11 @@ LRESULT CALLBACK MonPreviewSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 
 CSettingsDlgProc::CSettingsDlgProc()
 {
-	UINT nTemplate = GetSystemMetrics(SM_CMONITORS) > 1 ? IDD_SETTINGSDLG : IDD_SETTINGSDLGSIN;
+#ifdef VISTA
+	UINT nTemplate = IDD_SETTINGSDLGMULTI;
+#else
+	UINT nTemplate = GetSystemMetrics(SM_CMONITORS) > 1 ? IDD_SETTINGSDLGMULTI : IDD_SETTINGSDLG;
+#endif
 	m_psp.pszTemplate = MAKEINTRESOURCE(nTemplate);
 }
 
@@ -462,6 +466,11 @@ void CSettingsDlgProc::_SelectCurrentMonitor()
 	if (count == 1)
 	{
 		::ShowWindow(_cmbMonitors, SW_HIDE);
+		::ShowWindow(_chkExtend, SW_HIDE);
+		::ShowWindow(GetDlgItem(1822), SW_HIDE);
+		::ShowWindow(GetDlgItem(1819), SW_HIDE);
+		::ShowWindow(_chkPrimary, SW_HIDE);
+
 
 		ComboBox_SetCurSel(_cmbMonitors, 0);
 		int leng = ComboBox_GetLBTextLen(_cmbMonitors, 0);

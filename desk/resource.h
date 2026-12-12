@@ -2,15 +2,20 @@
 // Microsoft Visual C++ generated include file.
 // Used by Resource.rc
 //
-#define IDD_THEMEDLG                    101
-#define IDD_SCRSVRDLG                   103
-#define IDD_BACKGROUNDDLG               105
-#define IDD_APPEARANCEDLG               107
-#define IDD_SETTINGSDLG                 109
-#define IDD_SETTINGSDLGSIN              110
-#define IDD_APPEARANCEBOX               111
-#define IDD_EFFECTSDLG	                113
-#define IDD_THEMECHNGDLG	            115
+
+// themeui.dll
+#define IDD_THEMEDLG                    1000
+#define IDD_APPEARANCEDLG               1001
+#define IDD_APPEARANCEBOX               1002
+#define IDD_EFFECTSDLG	                1006
+#define IDD_SETTINGSDLG	                1007
+#define IDD_SETTINGSDLGMULTI            1008
+#define IDD_THEMECHNGDLG	            1011
+#define IDD_SCRSVRDLG                   1015
+
+// shell32.dll
+#define IDD_BACKGROUNDDLG               29952
+
 #define IDI_ICON1                       117
 #define IDS_THEMESCPL                   118
 #define IDS_THEMESDESC                  119

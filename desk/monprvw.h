@@ -41,6 +41,7 @@ private:
 	SIZE _sizePreview;
 	int _dpiWindow;
 	int _iSelected = -1;
+	BOOL _fForceMulMon = FALSE;
 
 	Gdiplus::Bitmap* _bmpMonitor = nullptr;
 	Gdiplus::Rect _rcMonitor{};
