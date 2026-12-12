@@ -43,10 +43,14 @@ BOOL CThemeDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& 
 		ComboBox_SetItemData(hCombobox, ind, PathFindFileName(pstr));
 	}
 
+	int onlineIdx = ComboBox_AddString(hCombobox, CString(MAKEINTRESOURCE(2015)));
+	ComboBox_SetItemData(hCombobox, onlineIdx, THEME_ITEM_ONLINE);
+
 	// select current theme in combobox
 	int currThem = 0;
 	pThemeManager->GetCurrentTheme(&currThem);
 	ComboBox_SetCurSel(hCombobox, currThem);
+	m_nPrevThemeSel = currThem;
 
 	pThemeManager->GetTheme(currThem, &currentITheme);
 
@@ -92,6 +96,18 @@ BOOL CThemeDlgProc::OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHa
 BOOL CThemeDlgProc::OnThemeComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 {
 	int index = ComboBox_GetCurSel(hCombobox);
+	if (index == CB_ERR)
+		return 0;
+
+	LPARAM itemData = ComboBox_GetItemData(hCombobox, index);
+	if (itemData == THEME_ITEM_ONLINE)
+	{
+		ComboBox_SetCurSel(hCombobox, m_nPrevThemeSel);
+		OpenMoreThemesOnline();
+		return 0;
+	}
+
+	m_nPrevThemeSel = index;
 
 	currentITheme->Release();
 	pThemeManager->GetTheme(index, &currentITheme);
@@ -244,4 +260,16 @@ void CThemeDlgProc::UpdateThemeInfo(LPWSTR ws)
 	selectedTheme->customWallpaperSelection = false;
 	selectedTheme->posChanged = -1;
 	selectedTheme->useDesktopColor = false;
+}
+
+void CThemeDlgProc::OpenMoreThemesOnline()
+{
+	ShellExecute(
+		m_hWnd,
+		L"open",
+		L"https://support.microsoft.com/windows/desktop-themes-94880287-6046-1d35-6d2f-35dee759701e",
+		nullptr,
+		nullptr,
+		SW_SHOWNORMAL
+	);
 }

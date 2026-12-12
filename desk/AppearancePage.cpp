@@ -111,24 +111,21 @@ BOOL CAppearanceDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, B
 
 	for (LPCWSTR style : msstyle)
 	{
-		HMODULE hStyle = LoadLibraryEx(style, NULL, LOAD_LIBRARY_AS_IMAGE_RESOURCE);
-		if (hStyle)
-		{
-			WCHAR name[MAX_PATH];
-			LoadString(hStyle, 101, name, MAX_PATH);
+		WCHAR name[MAX_PATH] = { 0 };
+		HRESULT hr = GetThemeDocumentationProperty(style, SZ_THDOCPROP_DISPLAYNAME, name, ARRAYSIZE(name));
 
-			index = 0;
-			if (lstrlen(name) != 0)
-			{
-				index = ComboBox_AddString(hThemesCombobox, name);
-			}
-			else
-			{
-				index = ComboBox_AddString(hThemesCombobox, PathFindFileName(style));
-			}
-			ComboBox_SetItemData(hThemesCombobox, index, style);
-			FreeLibrary(hStyle);
+		int index = 0;
+		if (SUCCEEDED(hr) && name[0] != L'\0')
+		{
+			index = ComboBox_AddString(hThemesCombobox, name);
 		}
+		else if (PathFileExists(style))
+		{
+			index = ComboBox_AddString(hThemesCombobox, PathFindFileName(style));
+		}
+		else continue;
+
+		ComboBox_SetItemData(hThemesCombobox, index, (LPARAM)style);
 	}
 	int selindex = _FindCurrentIndex();
 	if (selindex != -1)

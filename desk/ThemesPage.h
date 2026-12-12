@@ -2,6 +2,8 @@
 #include "pch.h"
 #include "wndprvw.h"
 
+#define THEME_ITEM_ONLINE -2
+
 class CThemeDlgProc
     : public WTL::CPropertyPageImpl<CThemeDlgProc>
 {
@@ -24,11 +26,13 @@ private:
 
     // custom methods
     void UpdateThemeInfo(LPWSTR ws);
+    void OpenMoreThemesOnline();
 
     /// variables
     HWND hCombobox;
     HWND hPreview;
     SIZE size;
+    int m_nPrevThemeSel;
     Microsoft::WRL::ComPtr<IWindowPreview> pWndPreview;
 
     MYWINDOWINFO wnd[1] =
