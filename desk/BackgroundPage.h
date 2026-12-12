@@ -5,6 +5,7 @@
 
 #define WM_SLIDESHOW_BEGIN  (WM_USER + 1)  // deselect all
 #define WM_ADD_SLIDESHOW_ITEMS (WM_USER + 2)  // select wallpaper
+#define WM_SLIDESHOW_END       (WM_USER + 3)  // finish restoring slideshow
 
 class CBackgroundDlgProc
     : public CPropertyPageImpl<CBackgroundDlgProc>
@@ -25,6 +26,7 @@ private:
 
         MESSAGE_HANDLER(WM_SLIDESHOW_BEGIN, OnSlideshowBegin)
         MESSAGE_HANDLER(WM_ADD_SLIDESHOW_ITEMS, OnAddSlideshowItems)
+        MESSAGE_HANDLER(WM_SLIDESHOW_END, OnSlideshowEnd)
         CHAIN_MSG_MAP(WTL::CPropertyPageImpl<CBackgroundDlgProc>)
     END_MSG_MAP()
 
@@ -40,6 +42,7 @@ private:
     BOOL OnSettingChange(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
     BOOL OnSlideshowBegin(UINT, WPARAM, LPARAM, BOOL&);
     BOOL OnAddSlideshowItems(UINT, WPARAM, LPARAM, BOOL&);
+    BOOL OnSlideshowEnd(UINT, WPARAM, LPARAM, BOOL&);
     BOOL OnApply();
     BOOL OnSetActive();
 
@@ -61,7 +64,7 @@ private:
     int selCount;
     BOOL fWallpaperApply;
     BOOL fInit;
-    BOOL fRestoringSlideshow = FALSE;
+    BOOL fProgrammaticSelection = FALSE;
     std::vector<LPWSTR> slideshowWallpapers;
     Microsoft::WRL::ComPtr<IWindowPreview> pWndPreview;
 

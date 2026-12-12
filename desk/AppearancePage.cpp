@@ -173,13 +173,13 @@ BOOL CAppearanceDlgProc::OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandle
 	if (ret == 1)
 	{
 		selectedTheme->newColor = prevColor;
-
 		if (selectedTheme->selectedScheme)
 		{
 			if (selectedTheme->selectedScheme->variant == CUSTOM_SCHEME)
 			{
 				free(selectedTheme->selectedScheme);
 				selectedTheme->selectedScheme = NULL;
+				selectedTheme->fThemePgMsstyleUpdate = true;
 			}
 
 			int i = ComboBox_GetCurSel(hThemesCombobox);
@@ -210,6 +210,7 @@ BOOL CAppearanceDlgProc::OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandle
 	}
 	else
 	{
+		selectedTheme->fThemePgMsstyleUpdate = true;
 		SetModified(TRUE);
 	}
 

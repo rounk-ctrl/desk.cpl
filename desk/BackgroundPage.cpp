@@ -23,41 +23,87 @@ const COMDLG_FILTERSPEC file_types[] = {
 
 struct SlideshowThreadData {
 	HWND wnd;
-	bool* pRestoreSlideshow;
 	IUnknown* iTheme;
 };
 
 void SlideshowWorkerThread(void* lpParam)
 {
 	SlideshowThreadData* data = (SlideshowThreadData*)lpParam;
-
 	CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+
+	ComPtr<IDesktopWallpaper> deskWall;
+	CoCreateInstance(CLSID_DesktopWallpaper, NULL, CLSCTX_ALL, IID_PPV_ARGS(&deskWall));
 
 	BOOL isEn = 0;
 	auto themeClass = std::make_unique<::CTheme>(data->iTheme);
 	themeClass->IsSlideshowEnabled(&isEn);
 
-	if (isEn)
+	DESKTOP_SLIDESHOW_STATE state;
+	deskWall->GetStatus(&state);
+
+	if (isEn || state == DESKTOP_SLIDESHOW_STATE::DSS_SLIDESHOW)
 	{
 		PostMessage(data->wnd, WM_SLIDESHOW_BEGIN, 0, 0);
+		LPWSTR path = { 0 };
 
-		// fix this: this pathway only reads single file if i add multiple files from different folders
-		ComPtr<ISlideshowSettings> st;
-		themeClass->get_SlideshowSettings(&st);
-		ComPtr<IWallpaperCollection> wlp;
-		st->GetAllMatchingWallpapers(&wlp);
-		int count = wlp->GetCount();
-
-		for (int i = 0; i < count; i++)
+		if (themeSelected)
 		{
-			LPWSTR path = { 0 };
-			wlp->GetWallpaperAt(i, &path);
+			// fix this: this pathway only reads single file if i add multiple files from different folders
+			ComPtr<ISlideshowSettings> st;
+			themeClass->get_SlideshowSettings(&st);
+			ComPtr<IWallpaperCollection> wlp;
+			st->GetAllMatchingWallpapers(&wlp);
+			int count = wlp->GetCount();
 
-			PostMessage(data->wnd, WM_ADD_SLIDESHOW_ITEMS, 0, (LPARAM)path);
+			for (int i = 0; i < count; i++)
+			{
+				wlp->GetWallpaperAt(i, &path);
+				PostMessage(data->wnd, WM_ADD_SLIDESHOW_ITEMS, 0, (LPARAM)path);
+			}
 		}
-		*data->pRestoreSlideshow = false;
-	}
+		else
+		{
+			DWORD count;
+			ComPtr<IShellItemArray> pArray;
+			HRESULT hr = deskWall->GetSlideshow(&pArray);
+			pArray->GetCount(&count);
 
+			for (int i = 0; i < count; i++)
+			{
+				ComPtr<IShellItem> item;
+				if (SUCCEEDED(pArray->GetItemAt(i, &item)))
+				{
+					SFGAOF sfgao = 0;
+					if (SUCCEEDED(item->GetAttributes(SFGAO_FOLDER, &sfgao)) && (sfgao & SFGAO_FOLDER))
+					{
+						CComPtr<IEnumShellItems> spEnum;
+						if (SUCCEEDED(item->BindToHandler(nullptr, BHID_EnumItems, IID_PPV_ARGS(&spEnum))))
+						{
+							CComPtr<IShellItem> spChild;
+							while (spEnum->Next(1, &spChild, nullptr) == S_OK)
+							{
+								SFGAOF childAttrs = 0;
+								if (SUCCEEDED(spChild->GetAttributes(SFGAO_FOLDER | SFGAO_HIDDEN, &childAttrs)) && !childAttrs)
+								{
+									PWSTR childPath = nullptr;
+									if (SUCCEEDED(spChild->GetDisplayName(SIGDN_FILESYSPATH, &childPath)))
+									{
+										PostMessage(data->wnd, WM_ADD_SLIDESHOW_ITEMS, 0, (LPARAM)childPath);
+									}
+								}
+								spChild.Release();
+							}
+						}
+					}
+					else if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)))
+					{
+						PostMessage(data->wnd, WM_ADD_SLIDESHOW_ITEMS, 0, (LPARAM)path);
+					}
+				}
+			}
+		}
+		PostMessage(data->wnd, WM_SLIDESHOW_END, 0, 0);
+	}
 	CoUninitialize();
 }
 
@@ -68,7 +114,7 @@ BOOL CBackgroundDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, B
 	hPosCombobox = GetDlgItem(1205);
 	backPreviewSize = GetClientSIZE(hBackPreview);
 	selCount = 0;
-	fWallpaperApply = TRUE;
+	fWallpaperApply = FALSE;
 	selectedTheme->fSlideshowSelection = selectedTheme->wallpaperType == WT_SLIDESHOW;
 
 	m_btnColor.SubclassWindow(GetDlgItem(1207));
@@ -281,57 +327,56 @@ BOOL CBackgroundDlgProc::OnDeskCustomize(UINT code, UINT id, HWND hWnd, BOOL& bH
 
 BOOL CBackgroundDlgProc::OnWallpaperSelection(WPARAM wParam, LPNMHDR nmhdr, BOOL& bHandled)
 {
-	int count = ListView_GetSelectedCount(hListView);
+	if (fProgrammaticSelection) return 0;
+
 	LPNMLISTVIEW pnmv = (LPNMLISTVIEW)nmhdr;
+	if (!((pnmv->uNewState ^ pnmv->uOldState) & LVIS_SELECTED))
+		return 0;
 
-	LPWSTR path = GetWallpaperPath(hListView, pnmv->iItem);
-	BOOL bValid = PathFileExists(path);
+	int count = ListView_GetSelectedCount(hListView);
+	if (count == 0)
+		return 0;
 
-	if (pnmv->uChanged & LVIF_STATE && pnmv->uNewState & LVIS_SELECTED && count == 1)
+	carouselWallpapers.clear();
+	int idx = -1;
+	while ((idx = ListView_GetNextItem(hListView, idx, LVNI_SELECTED)) != -1)
 	{
-		::EnableWindow(hPosCombobox, bValid);
-		selectedTheme->wallpaperPath = bValid ? path : L"";
-		if (!selectedTheme->fSlideshowSelection)
-		{
-			selectedTheme->wallpaperType = bValid ? WT_PICTURE : WT_NOWALL;
-		}
+		if (idx == 0) continue; // "(none)"
+		LPWSTR itemPath = GetWallpaperPath(hListView, idx);
+		if (itemPath && PathFileExists(itemPath))
+			carouselWallpapers.push_back(itemPath);
+	}
+
+	selectedTheme->fSlideshowSelection = false;
+	selectedTheme->customWallpaperSelection = true;
+
+	if (carouselWallpapers.empty())
+	{
+		::EnableWindow(hPosCombobox, FALSE);
+		selectedTheme->wallpaperPath = L"";
+		selectedTheme->wallpaperType = WT_NOWALL;
 		selCount = 1;
 		fWallpaperApply = FALSE;
-
-		carouselWallpapers.clear();
-		carouselWallpapers.push_back(path);
-
-		selectedTheme->customWallpaperSelection = !selectionPicker;
-
-		_UpdatePreview(UPDATE_WALLPAPER | UPDATE_SOLIDCLR);
-		SetModified(TRUE);
-
 	}
-	else if (count > 1 && pnmv->uChanged & LVIF_STATE)
+	else if (carouselWallpapers.size() == 1)
 	{
+		::EnableWindow(hPosCombobox, TRUE);
+		selectedTheme->wallpaperPath = carouselWallpapers[0];
+		selectedTheme->wallpaperType = WT_PICTURE;
+		selCount = 1;
+		fWallpaperApply = FALSE;
+	}
+	else
+	{
+		::EnableWindow(hPosCombobox, TRUE);
+		selectedTheme->wallpaperPath = carouselWallpapers[0];
 		selectedTheme->wallpaperType = WT_SLIDESHOW;
+		selCount = (int)carouselWallpapers.size();
 		fWallpaperApply = TRUE;
-
-		if (pnmv->uNewState & LVIS_SELECTED)
-		{
-			carouselWallpapers.push_back(path);
-			selectedTheme->wallpaperPath = bValid ? path : L"";
-			selCount++;
-		}
-		else if (pnmv->uOldState & LVIS_SELECTED)
-		{
-			std::erase(carouselWallpapers, path);
-			selCount--;
-		}
-
-		_UpdatePreview(UPDATE_WALLPAPER | UPDATE_SOLIDCLR);
-		SetModified(TRUE);
 	}
-	else if (pnmv->uOldState & LVIS_SELECTED && selCount > 1)
-	{
-		std::erase(carouselWallpapers, path);
-		selCount--;
-	}
+
+	_UpdatePreview(UPDATE_WALLPAPER | UPDATE_SOLIDCLR);
+	SetModified(TRUE);
 	return 0;
 }
 
@@ -339,22 +384,28 @@ BOOL CBackgroundDlgProc::OnWallpaperSelection(WPARAM wParam, LPNMHDR nmhdr, BOOL
 BOOL CBackgroundDlgProc::OnSettingChange(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
 {
 	printf("WM_SETTINGCHANGED:\n");
-	if (!fWallpaperApply)
+	if (fWallpaperApply)
 	{
-		AddMissingWallpapers();
-		SelectCurrentWallpaper();
+		fWallpaperApply = FALSE;
+		return 0;
 	}
+	AddMissingWallpapers();
+	SelectCurrentWallpaper();
 	return 0;
 }
 
 BOOL CBackgroundDlgProc::OnSlideshowBegin(UINT, WPARAM, LPARAM, BOOL&)
 {
+	fProgrammaticSelection = TRUE;
+	carouselWallpapers.clear();
+	selCount = 0;
 	ListView_SetItemState(hListView, -1, 0, LVIS_SELECTED);
 	return 0;
 }
 
 BOOL CBackgroundDlgProc::OnAddSlideshowItems(UINT, WPARAM, LPARAM lParam, BOOL&)
 {
+	fProgrammaticSelection = TRUE;
 	wchar_t* path = (wchar_t*)lParam;
 
 	LVFINDINFO findInfo = { 0 };
@@ -366,11 +417,33 @@ BOOL CBackgroundDlgProc::OnAddSlideshowItems(UINT, WPARAM, LPARAM lParam, BOOL&)
 		inde = AddItem(hListView, ListView_GetItemCount(hListView), path);
 	}
 
+	LPWSTR storedPath = GetWallpaperPath(hListView, inde);
+	if (storedPath)
+	{
+		carouselWallpapers.push_back(storedPath);
+		selCount++;
+	}
+
 	ListView_SetItemState(hListView, inde, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
 	ListView_EnsureVisible(hListView, inde, FALSE);
 
 	CoTaskMemFree(path);
 	fWallpaperApply = FALSE;
+	SetModified(FALSE);
+
+	fProgrammaticSelection = FALSE;
+	return 0;
+}
+
+BOOL CBackgroundDlgProc::OnSlideshowEnd(UINT, WPARAM, LPARAM, BOOL&)
+{
+	fProgrammaticSelection = FALSE;
+	selectedTheme->fSlideshowSelection = false;
+	if (selectedTheme->wallpaperPath.empty() && !carouselWallpapers.empty())
+	{
+		selectedTheme->wallpaperPath = carouselWallpapers[0];
+		_UpdatePreview(UPDATE_WALLPAPER | UPDATE_SOLIDCLR);
+	}
 	SetModified(FALSE);
 	return 0;
 }
@@ -545,17 +618,20 @@ void CBackgroundDlgProc::SelectCurrentWallpaper()
 		index = ListView_FindItem(hListView, -1, &findInfo);
 	}
 
+	fProgrammaticSelection = TRUE;
 	ListView_SetItemState(hListView, -1, 0, LVIS_SELECTED);
 	ListView_SetItemState(hListView, index, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+	fProgrammaticSelection = FALSE;
 	ListView_EnsureVisible(hListView, index, FALSE);
-	
+
+	_UpdatePreview(UPDATE_WALLPAPER | UPDATE_SOLIDCLR);
+
 	if (selectedTheme->wallpaperType == WT_SLIDESHOW)
 	{
 		// select slideshow wallpapers on a different thread, since its expensive
 		SlideshowThreadData* data = new SlideshowThreadData();
 		data->wnd = m_hWnd;
 		data->iTheme = currentITheme;
-		data->pRestoreSlideshow = &selectedTheme->fSlideshowSelection;
 		_beginthread(SlideshowWorkerThread, 0, data);
 	}
 
