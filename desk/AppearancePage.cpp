@@ -417,7 +417,6 @@ BOOL CAppearanceDlgProc::OnApply()
 	}
 
 	pThemeManager->UpdateCustomTheme();
-	selectedTheme->fThemePgMsstyleUpdate = false;
 	return 0;
 }
 
