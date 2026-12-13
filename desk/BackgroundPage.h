@@ -50,6 +50,7 @@ private:
     int AddItem(HWND hListView, int rowIndex, LPCWSTR text);
     int AddColumn(HWND hListView, int width);
     LPWSTR GetWallpaperPath(HWND hListView, int iIndex);
+    int FindWallpaperIndex(LPCWSTR path);
     void AddMissingWallpapers();
     void SelectCurrentWallpaper();
     void _UpdateButtonBmp();

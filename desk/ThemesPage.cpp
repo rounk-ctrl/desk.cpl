@@ -135,6 +135,7 @@ BOOL CThemeDlgProc::OnThemeComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 		return 0;
 	}
 	selectedTheme->fMsstyleChanged = true;
+	m_bThemeChanged = true;
 	UpdateThemeInfo(ws);
 	themeSelected = TRUE;
 
@@ -147,8 +148,25 @@ BOOL CThemeDlgProc::OnThemeComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 	return 0;
 }
 
+BOOL CThemeDlgProc::OnThemeRefreshComplete(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
+{
+	if (lParam != 1)
+	{
+		bHandled = FALSE;
+		return 0;
+	}
+
+	printf("hio\n");
+	pThemeManager->RefreshComplete();
+	ReloadThemeList();
+	return 0;
+}
+
 BOOL CThemeDlgProc::OnApply()
 {
+	if (!m_bThemeChanged)
+		return 0;
+
 	// default apply flag, when applied in windows (ignore nothing)
 	ULONG apply_flags = 0;
 	int index = ComboBox_GetCurSel(hCombobox);
@@ -159,30 +177,15 @@ BOOL CThemeDlgProc::OnApply()
 	if (selectedTheme->newColor != 0xB0000000)
 		apply_flags |= THEMETOOL_APPLY_FLAG_IGNORE_COLOR;
 
-	if (selectedTheme->szMsstylePath != L"(classic)")
-	{
-		HANDLE theme = nullptr;
-		if (!selectedTheme->szColorName.empty() && !selectedTheme->szSizeName.empty())
-			theme = LoadThemeFromFilePath(selectedTheme->szMsstylePath.c_str(),
-				selectedTheme->szColorName.c_str(), selectedTheme->szSizeName.c_str());
-		if (!theme)
-		{
-			ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
-			return PSNRET_INVALID_NOCHANGEPAGE;
-		}
-		CloseThemeFile(theme);
-	}
-
-	if (FAILED(pThemeManager->SetCurrentTheme(m_hWnd, index, TRUE, apply_flags, 0))
-		|| (selectedTheme->szMsstylePath != L"(classic)"
-			&& (selectedTheme->szColorName.empty() || selectedTheme->szSizeName.empty()
-				|| !SetSystemVisualStyle || FAILED(SetSystemVisualStyle(selectedTheme->szMsstylePath.c_str(),
-					selectedTheme->szColorName.c_str(), selectedTheme->szSizeName.c_str(), AT_NONE)))))
+	if (FAILED(pThemeManager->SetCurrentTheme(m_hWnd, index, TRUE, apply_flags, 0)))
 	{
 		ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3001), MAKEINTRESOURCE(3000), MB_OK | MB_ICONERROR);
 		return PSNRET_INVALID_NOCHANGEPAGE;
 	}
 
+	m_bThemeChanged = false;
+	selectedTheme->fMsstyleChanged = false;
+	ReloadThemeList();
 	SetModified(FALSE);
 	return 0;
 }
@@ -200,6 +203,10 @@ BOOL CThemeDlgProc::OnSetActive()
 		pWndPreview->GetUpdatedPreviewImage(wnd, nullptr, &ebmp, UPDATE_WALLPAPER | UPDATE_SOLIDCLR);
 		SetBitmap(hPreview, ebmp);
 
+		if (selectedTheme->updateWallThemesPg)
+		{
+			pThemeManager->RefreshAsync(m_hWnd, WM_THEME_REFRESH_DONE);
+		}
 		selectedTheme->updateWallThemesPg = false;
 	}
 	if (selectedTheme->fMsstyleChanged || selectedTheme->fThemePgMsstyleUpdate)
@@ -211,16 +218,57 @@ BOOL CThemeDlgProc::OnSetActive()
 			ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
 			return 0;
 		}
+
 		HBITMAP ebmp = nullptr;
 		if (SUCCEEDED(pWndPreview->GetUpdatedPreviewImage(wnd, theme, &ebmp, UPDATE_WINDOW)))
 		{
 			SetBitmap(hPreview, ebmp);
 			selectedTheme->fThemePgMsstyleUpdate = false;
 		}
+
+		pThemeManager->RefreshAsync(m_hWnd, WM_THEME_REFRESH_DONE);
 	}
 
 	_TerminateProcess(pi);
 	return 0;
+}
+
+void CThemeDlgProc::ReloadThemeList()
+{
+	ComboBox_ResetContent(hCombobox);
+
+	int count = 0;
+	pThemeManager->GetThemeCount(&count);
+	for (int i = 0; i < count; ++i)
+	{
+		ComPtr<IUnknown> pTheme;
+		pThemeManager->GetTheme(i, &pTheme);
+		auto themeClass = std::make_unique<CTheme>(pTheme.Get());
+
+		LPWSTR str = nullptr;
+		themeClass->get_DisplayName(&str);
+
+		LPWSTR pstr = nullptr;
+		themeClass->GetPath(0, &pstr);
+
+		int ind = ComboBox_AddString(hCombobox, str);
+		ComboBox_SetItemData(hCombobox, ind, PathFindFileName(pstr));
+	}
+
+	int onlineIdx = ComboBox_AddString(hCombobox, CString(MAKEINTRESOURCE(2015)));
+	ComboBox_SetItemData(hCombobox, onlineIdx, THEME_ITEM_ONLINE);
+
+	int currThem = 0;
+	pThemeManager->GetCurrentTheme(&currThem);
+	ComboBox_SetCurSel(hCombobox, currThem);
+	m_nPrevThemeSel = currThem;
+
+	if (currentITheme)
+	{
+		currentITheme->Release();
+		currentITheme = nullptr;
+	}
+	pThemeManager->GetTheme(currThem, &currentITheme);
 }
 
 // set relevant info accordng to this page
@@ -260,6 +308,7 @@ void CThemeDlgProc::UpdateThemeInfo(LPWSTR ws)
 	selectedTheme->customWallpaperSelection = false;
 	selectedTheme->posChanged = -1;
 	selectedTheme->useDesktopColor = false;
+	selectedTheme->fThemePgMsstyleUpdate = false;
 }
 
 void CThemeDlgProc::OpenMoreThemesOnline()

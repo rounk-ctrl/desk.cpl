@@ -408,10 +408,7 @@ BOOL CBackgroundDlgProc::OnAddSlideshowItems(UINT, WPARAM, LPARAM lParam, BOOL&)
 	fProgrammaticSelection = TRUE;
 	wchar_t* path = (wchar_t*)lParam;
 
-	LVFINDINFO findInfo = { 0 };
-	findInfo.flags = LVFI_STRING;
-	findInfo.psz = PathFindFileName(path);
-	int inde = ListView_FindItem(hListView, -1, &findInfo);
+	int inde = FindWallpaperIndex(path);
 	if (inde == -1)
 	{
 		inde = AddItem(hListView, ListView_GetItemCount(hListView), path);
@@ -450,11 +447,14 @@ BOOL CBackgroundDlgProc::OnSlideshowEnd(UINT, WPARAM, LPARAM, BOOL&)
 
 BOOL CBackgroundDlgProc::OnApply()
 {
+	bool changed = false;
+
 	if (selectedTheme->posChanged != -1)
 	{
 		int index = ComboBox_GetCurSel(hPosCombobox);
 		pDesktopWallpaper->SetPosition((DESKTOP_WALLPAPER_POSITION)index);
 		selectedTheme->posChanged = -1;
+		changed = true;
 	}
 	if (selectedTheme->newColor != 0xB0000000)
 	{
@@ -467,6 +467,7 @@ BOOL CBackgroundDlgProc::OnApply()
 		SetSysColors(1, &elem, &clr);
 
 		selectedTheme->newColor = 0xB0000000;
+		changed = true;
 	}
 	if (selectedTheme->customWallpaperSelection)
 	{
@@ -509,11 +510,20 @@ BOOL CBackgroundDlgProc::OnApply()
 			selectedTheme->wallpaperPath = carouselWallpapers[0];
 		}
 		selectedTheme->customWallpaperSelection = false;
+		changed = true;
 	}
 
-	selectedTheme->updateWallThemesPg = true;
-	selectedTheme->useDesktopColor = true;
-	UpdateCustomTheme();
+	if (changed)
+	{
+		selectedTheme->updateWallThemesPg = true;
+		selectedTheme->useDesktopColor = true;
+
+		// reliably refresh unsaved theme
+		WCHAR szCustomThemePath[MAX_PATH];
+		ExpandEnvironmentStrings(L"%localappdata%\\Microsoft\\Windows\\Themes\\Custom.theme", szCustomThemePath, MAX_PATH);
+
+		DeleteFile(szCustomThemePath);
+	}
 
 	_UpdatePreview(UPDATE_WALLPAPER | UPDATE_SOLIDCLR);
 	_UpdateButtonBmp();
@@ -556,13 +566,23 @@ int CBackgroundDlgProc::AddItem(HWND hListView, int rowIndex, LPCWSTR text)
 	int img = 0;
 	if (text && rowIndex > 0) img = _GetIconIndex(PathFindExtension(text));
 
+	WCHAR displayName[MAX_PATH] = { 0 };
+	if (text)
+	{
+		StringCchCopy(displayName, ARRAYSIZE(displayName), PathFindFileName(text));
+		if (rowIndex > 0)
+		{
+			PathRemoveExtension(displayName);
+		}
+	}
+
 	// why is winapi so ass
 	LVITEM lvItem = { 0 };
 	lvItem.mask = LVIF_TEXT | LVIF_PARAM | LVIF_IMAGE;
 	lvItem.iItem = rowIndex;
 	lvItem.iSubItem = 0;
 	lvItem.iImage = img;
-	lvItem.pszText = (LPWSTR)PathFindFileName(text);
+	lvItem.pszText = displayName;
 	lvItem.lParam = (LPARAM)StrDup(text);
 
 	return ListView_InsertItem(hListView, &lvItem);
@@ -588,14 +608,27 @@ LPWSTR CBackgroundDlgProc::GetWallpaperPath(HWND hListView, int iIndex)
 	ListView_GetItem(hListView, &item);
 	return (LPWSTR)item.lParam;
 }
+
+int CBackgroundDlgProc::FindWallpaperIndex(LPCWSTR path)
+{
+	if (!path || !*path) return -1;
+
+	int count = ListView_GetItemCount(hListView);
+	for (int i = 1; i < count; ++i)
+	{
+		LPWSTR itemPath = GetWallpaperPath(hListView, i);
+		if (itemPath && StrCmpI(itemPath, path) == 0)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
 #pragma endregion
 
 void CBackgroundDlgProc::AddMissingWallpapers()
 {
-	LVFINDINFO findInfo = { 0 };
-	findInfo.flags = LVFI_STRING;
-	findInfo.psz = PathFindFileName(selectedTheme->wallpaperPath.c_str());
-	int inde = ListView_FindItem(hListView, -1, &findInfo);
+	int inde = FindWallpaperIndex(selectedTheme->wallpaperPath.c_str());
 	if (inde == -1 && !selectedTheme->wallpaperPath.empty())
 	{
 		if (PathFileExists(selectedTheme->wallpaperPath.c_str()))
@@ -612,10 +645,7 @@ void CBackgroundDlgProc::SelectCurrentWallpaper()
 	int index = 0;
 	if (selectedTheme->wallpaperType != WT_NOWALL)
 	{
-		LVFINDINFO findInfo = { 0 };
-		findInfo.flags = LVFI_STRING;
-		findInfo.psz = PathFindFileName(selectedTheme->wallpaperPath.c_str());
-		index = ListView_FindItem(hListView, -1, &findInfo);
+		index = FindWallpaperIndex(selectedTheme->wallpaperPath.c_str());
 	}
 
 	fProgrammaticSelection = TRUE;

@@ -361,6 +361,9 @@ BOOL CAppearanceDlgProc::OnSetActive()
 
 BOOL CAppearanceDlgProc::OnApply()
 {
+	if (!selectedTheme->fThemePgMsstyleUpdate)
+		return 0;
+
 	if (selectedTheme->szMsstylePath != L"(classic)")
 	{
 		if (!themePreviewValid || selectedTheme->szColorName.empty() || selectedTheme->szSizeName.empty()
@@ -410,10 +413,11 @@ BOOL CAppearanceDlgProc::OnApply()
 			return PSNRET_INVALID_NOCHANGEPAGE;
 		}
 
-		UpdateCustomTheme();
 		// delete temp scheme on combobox change
 	}
-	selectedTheme->fThemePgMsstyleUpdate = true;
+
+	pThemeManager->UpdateCustomTheme();
+	selectedTheme->fThemePgMsstyleUpdate = false;
 	return 0;
 }
 
