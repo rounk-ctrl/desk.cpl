@@ -39,7 +39,7 @@ private:
 	void _FixColorBox();
 	int _FindCurrentIndex();
 	void _FilterHiddenThemes();
-	BOOL _UpdateThemePreview();
+	BOOL _UpdateThemePreview(BOOL bUseMsstyleColor = FALSE);
 
 
 	HWND hThemesCombobox;

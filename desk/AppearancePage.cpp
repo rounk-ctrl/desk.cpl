@@ -224,7 +224,7 @@ BOOL CAppearanceDlgProc::OnEffects(UINT code, UINT id, HWND hWnd, BOOL& bHandled
 	return 0;
 }
 
-BOOL CAppearanceDlgProc::_UpdateThemePreview()
+BOOL CAppearanceDlgProc::_UpdateThemePreview(BOOL bUseMsstyleColor)
 {
 	BOOL classic = selectedTheme->szMsstylePath == L"(classic)";
 	HANDLE theme = nullptr;
@@ -238,11 +238,23 @@ BOOL CAppearanceDlgProc::_UpdateThemePreview()
 			CloseThemeFile(theme);
 			goto failed;
 		}
+
 		if (selectedTheme->selectedScheme)
 		{
-			selectedTheme->selectedScheme->rgb[COLOR_BACKGROUND] =
-				(selectedTheme->newColor != 0xB0000000) ? selectedTheme->newColor : GetDeskopColor();
+			if (bUseMsstyleColor)
+			{
+				selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
+			}
+			else
+			{
+				selectedTheme->selectedScheme->rgb[COLOR_BACKGROUND] =
+					(selectedTheme->newColor != 0xB0000000) ? selectedTheme->newColor : GetDeskopColor();
+			}
 		}
+	}
+	else if (bUseMsstyleColor && selectedTheme->selectedScheme)
+	{
+		selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
 	}
 	{
 		HBITMAP bitmap = nullptr;
@@ -275,7 +287,7 @@ BOOL CAppearanceDlgProc::OnComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 	_UpdateFontBox(data);
 	selectedTheme->fThemePgMsstyleUpdate = true;
 	selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
-	_UpdateThemePreview();
+	_UpdateThemePreview(TRUE);
 	SetModified(TRUE);
 	return 0;
 }
@@ -293,7 +305,7 @@ BOOL CAppearanceDlgProc::OnClrComboboxChange(UINT code, UINT id, HWND hWnd, BOOL
 	_UpdateFontBox(const_cast<LPWSTR>(selectedTheme->szMsstylePath.c_str()));
 	selectedTheme->fThemePgMsstyleUpdate = true;
 	selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
-	_UpdateThemePreview();
+	_UpdateThemePreview(TRUE);
 	SetModified(TRUE);
 	return 0;
 }
@@ -317,7 +329,7 @@ BOOL CAppearanceDlgProc::OnFontComboboxChange(UINT code, UINT id, HWND hWnd, BOO
 		selectedTheme->szSizeName = sizeNames[index];
 	}
 	selectedTheme->fThemePgMsstyleUpdate = true;
-	_UpdateThemePreview();
+	_UpdateThemePreview(TRUE);
 	SetModified(TRUE);
 	return 0;
 }

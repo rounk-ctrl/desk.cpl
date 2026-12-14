@@ -16,6 +16,7 @@ private:
     BEGIN_MSG_MAP(CThemeDlgProc)
         MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
         MESSAGE_HANDLER(WM_DESTROY, OnDestroy)
+        COMMAND_HANDLER(1108, BN_CLICKED, OnDelete)
         COMMAND_HANDLER(1101, CBN_SELCHANGE, OnThemeComboboxChange)
         MESSAGE_HANDLER(WM_THEME_REFRESH_DONE, OnThemeRefreshComplete)
         CHAIN_MSG_MAP(WTL::CPropertyPageImpl<CThemeDlgProc>)
@@ -25,6 +26,8 @@ private:
     BOOL OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
     BOOL OnThemeComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
     BOOL OnThemeRefreshComplete(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
+    BOOL OnDelete(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
+
     BOOL OnApply();
     BOOL OnSetActive();
 
@@ -32,6 +35,7 @@ private:
     void ReloadThemeList();
     void UpdateThemeInfo(LPWSTR ws);
     void OpenMoreThemesOnline();
+    bool IsThemePack(LPWSTR pszPath);
 
     /// variables
     HWND hCombobox;

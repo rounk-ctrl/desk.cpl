@@ -15,7 +15,6 @@
 using namespace Microsoft::WRL;
 using namespace Microsoft::WRL::Details;
 
-
 BOOL CThemeDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
 {
 	// store HWNDs
@@ -40,17 +39,22 @@ BOOL CThemeDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& 
 		themeClass->GetPath(0, &pstr);
 
 		int ind = ComboBox_AddString(hCombobox, str);
-		ComboBox_SetItemData(hCombobox, ind, PathFindFileName(pstr));
+		ComboBox_SetItemData(hCombobox, ind, pstr);
 	}
-
+	
+#ifndef VISTA
 	int onlineIdx = ComboBox_AddString(hCombobox, CString(MAKEINTRESOURCE(2015)));
 	ComboBox_SetItemData(hCombobox, onlineIdx, THEME_ITEM_ONLINE);
+#endif 
 
 	// select current theme in combobox
 	int currThem = 0;
 	pThemeManager->GetCurrentTheme(&currThem);
 	ComboBox_SetCurSel(hCombobox, currThem);
 	m_nPrevThemeSel = currThem;
+
+	LPARAM itemData = ComboBox_GetItemData(hCombobox, currThem);
+	::EnableWindow(GetDlgItem(1108), IsThemePack((LPWSTR)itemData));
 
 	pThemeManager->GetTheme(currThem, &currentITheme);
 
@@ -106,6 +110,10 @@ BOOL CThemeDlgProc::OnThemeComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 		OpenMoreThemesOnline();
 		return 0;
 	}
+	else
+	{
+		::EnableWindow(GetDlgItem(1108), IsThemePack((LPWSTR)itemData));
+	}
 
 	m_nPrevThemeSel = index;
 
@@ -156,9 +164,22 @@ BOOL CThemeDlgProc::OnThemeRefreshComplete(UINT uMsg, WPARAM wParam, LPARAM lPar
 		return 0;
 	}
 
-	printf("hio\n");
 	pThemeManager->RefreshComplete();
 	ReloadThemeList();
+	return 0;
+}
+
+BOOL CThemeDlgProc::OnDelete(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
+{
+	int index = ComboBox_GetCurSel(hCombobox);
+	LPWSTR pszPath = (LPWSTR)ComboBox_GetItemData(hCombobox, index);
+	pThemeManager->DeleteTheme(pszPath);
+
+	ComboBox_DeleteString(hCombobox, index);
+	ComboBox_SetCurSel(hCombobox, 0);
+
+	BOOL b;
+	OnThemeComboboxChange(0, 0, 0, b);
 	return 0;
 }
 
@@ -321,4 +342,30 @@ void CThemeDlgProc::OpenMoreThemesOnline()
 		nullptr,
 		SW_SHOWNORMAL
 	);
+}
+
+bool CThemeDlgProc::IsThemePack(LPWSTR pszPath)
+{
+	WCHAR szPath[MAX_PATH];
+	PWSTR localAppData;
+	WCHAR szLocalPath[MAX_PATH];
+
+	bool bRet = false;
+
+	SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, 0, &localAppData);
+	StringCchPrintfW(szLocalPath, MAX_PATH, L"%s%s", localAppData, L"\\Microsoft\\Windows\\Themes");
+
+	if (pszPath
+		&& (int)StringCchCopy(szPath, MAX_PATH, pszPath) >= 0
+		&& PathRemoveFileSpec(szPath))
+	{
+		bRet = CompareStringOrdinal(szPath, -1, szLocalPath, -1, 1) == 2;
+
+		if (!bRet)
+		{
+			PathRemoveFileSpec(szPath);
+			bRet = CompareStringOrdinal(szPath, -1, szLocalPath, -1, 1) == 2;
+		}
+	}
+	return bRet;
 }
