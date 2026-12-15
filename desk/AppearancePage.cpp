@@ -82,7 +82,7 @@ BOOL CAppearanceDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, B
 	_FilterHiddenThemes();
 
 	// add classic style
-	int index = ComboBox_AddString(hThemesCombobox, L"Windows Classic style");
+	int index = ComboBox_AddString(hThemesCombobox, CString(MAKEINTRESOURCE(2003)));
 	ComboBox_SetItemData(hThemesCombobox, index, L"(classic)");
 	msstyle.push_back((LPWSTR)L"(classic)");
 

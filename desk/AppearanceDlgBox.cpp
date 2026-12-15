@@ -97,7 +97,7 @@ BOOL CAppearanceDlgBox::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BO
 	hFontColor = GetDlgItem(1136);
 	hBold = GetDlgItem(1131);
 	hItalic = GetDlgItem(1132);
-	hPreview = GetDlgItem(1470);
+	hPreview = GetDlgItem(1125);
 	size = GetClientSIZE(hPreview);
 
 	SetWindowSubclass(hPreview, PreviewSubclassProc, 0, (DWORD_PTR)this);

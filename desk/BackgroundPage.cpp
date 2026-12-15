@@ -41,14 +41,13 @@ void SlideshowWorkerThread(void* lpParam)
 	DESKTOP_SLIDESHOW_STATE state;
 	deskWall->GetStatus(&state);
 
-	if (isEn || state == DESKTOP_SLIDESHOW_STATE::DSS_SLIDESHOW)
+	if (isEn || state & DESKTOP_SLIDESHOW_STATE::DSS_SLIDESHOW)
 	{
 		PostMessage(data->wnd, WM_SLIDESHOW_BEGIN, 0, 0);
 		LPWSTR path = { 0 };
 
 		if (themeSelected)
 		{
-			// fix this: this pathway only reads single file if i add multiple files from different folders
 			ComPtr<ISlideshowSettings> st;
 			themeClass->get_SlideshowSettings(&st);
 			ComPtr<IWallpaperCollection> wlp;

@@ -1,0 +1,242 @@
+/*
+* Localize this file
+*/
+#include "resource.h"
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Dialog
+//
+
+IDD_THEMEDLG DIALOGEX 0, 0, 252, 218
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_NOIDLEMSG | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
+CAPTION "Themes"
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+FONT 8, "MS Shell Dlg"
+BEGIN
+    CONTROL "A theme is a background plus a set of sounds, icons, and other elements to help you personalize your computer with one click.", 1104, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 7, 5, 228, 24
+    CONTROL "&Theme:", 1105, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 7, 31, 100, 9
+    CONTROL "", 1101, COMBOBOX, CBS_DROPDOWNLIST | WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_TABSTOP, 7, 42, 128, 200
+    CONTROL "&Save As...", 1107, BUTTON, BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 140, 41, 50, 14
+    CONTROL "&Delete", 1108, BUTTON, BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 194, 41, 50, 14
+    CONTROL "Sample:", 1106, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 7, 61, 100, 9
+    CONTROL "Theme Preview", 1103, STATIC, SS_BITMAP | SS_CENTERIMAGE | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_GROUP, 7, 70, 238, 141
+END
+
+IDD_BACKGROUNDDLG DIALOGEX 0, 0, 252, 218
+STYLE DS_SETFONT | DS_MODALFRAME | DS_NOIDLEMSG | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
+CAPTION "Desktop"
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+FONT 8, "MS Sans Serif", 400, 0, 0x1
+BEGIN
+    LTEXT           "Bac&kground:", 30056, 7, 115, 50, 8
+    CONTROL "List Of backgrounds", 30048, "SysListView32", LVS_REPORT | LVS_SHOWSELALWAYS | LVS_NOCOLUMNHEADER | LVS_NOSORTHEADER | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_GROUP | WS_TABSTOP, 7, 127, 181, 70
+    PUSHBUTTON      "&Browse...", 30049, 195, 127, 50, 14
+    LTEXT           "&Position:", 30055, 195, 148, 50, 8
+    COMBOBOX        30051, 195, 158, 50, 40,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "&Color:", 30057, 195, 177, 50, 8
+    CONTROL         "", 30054,"Button", BS_BITMAP | BS_PUSHBUTTON | WS_TABSTOP, 195, 187, 50, 13
+    CONTROL         "BackgroundPreview2", 30053, "Static", SS_BITMAP | SS_CENTERIMAGE | WS_GROUP, 63, 7, 125, 107
+    PUSHBUTTON      "Customize &Desktop...", 30050, 7, 200, 90, 14
+END
+
+IDD_SCRSVRDLG DIALOGEX 0, 0, 252, 218
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_NOIDLEMSG | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
+CAPTION "Screen Saver"
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+FONT 9, "Segoe UI"
+BEGIN
+    CONTROL "", 1302, STATIC, SS_BITMAP | SS_CENTERIMAGE | WS_CHILD | WS_VISIBLE, 63, 7, 125, 107
+    CONTROL "&Screen saver", 1844, BUTTON, BS_GROUPBOX | WS_CHILD | WS_VISIBLE, 7, 113, 238, 48
+    CONTROL "", 1300, COMBOBOX, CBS_DROPDOWNLIST | CBS_SORT | WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_GROUP | WS_TABSTOP, 13, 124, 115, 200
+    CONTROL "Se&ttings...", 1303, BUTTON, BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_GROUP | WS_TABSTOP, 132, 123, 50, 14
+    CONTROL "Pre&view", 1304, BUTTON, BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 186, 123, 50, 14
+    CONTROL "&Wait:", 1316, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 13, 144, 17, 9
+    CONTROL "", 1306, EDIT, ES_RIGHT | ES_NUMBER | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_GROUP | WS_TABSTOP, 32, 142, 33, 12
+    CONTROL "", 1307, "msctls_updown32", UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_GROUP, 65, 142, 11, 12
+    CONTROL "minutes", 1322, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 69, 144, 28, 9
+    CONTROL "On resume, &password protect", 1320, BUTTON, BS_AUTOCHECKBOX | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 97, 144, 135, 9
+    CONTROL "Power management", 1317, BUTTON, BS_GROUPBOX | WS_CHILD | WS_VISIBLE, 7, 163, 238, 49
+    CONTROL "Conserve energy or maximize performance by adjusting display brightness and other power settings.", 1318, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 13, 175, 200, 16
+    //CONTROL "<A ID=\"idPowerSettings\">Change power settings...</A>", 1314, "SysLink", WS_CHILD | WS_VISIBLE | WS_TABSTOP, 13, 195, 200, 14
+END
+
+IDD_APPEARANCEDLG DIALOGEX 0, 0, 252, 218
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_NOIDLEMSG | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
+CAPTION "Appearance"
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+FONT 8, "MS Shell Dlg"
+BEGIN
+    CONTROL "Theme Preview", 1110, STATIC, SS_BITMAP | SS_CENTERIMAGE | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_GROUP, 7, 5, 238, 120
+    CONTROL "&Color scheme:", 1113, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 7, 141, 100, 9
+    CONTROL "", 1114, LISTBOX, LBS_NOTIFY | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL | WS_TABSTOP, 7, 151, 131, 70
+    CONTROL "&Effects...", 1118, BUTTON, BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 190, 180, 55, 14
+    CONTROL "A&dvanced...", 1117, BUTTON, BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 190, 198, 55, 14
+END
+
+
+IDD_SETTINGSDLGMULTI DIALOGEX 0, 0, 252, 200
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_NOIDLEMSG | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
+CAPTION "Monitor"
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+FONT 9, "Segoe UI"
+BEGIN
+   CONTROL "Drag the icons to match your monitors.", 1819, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 7, 7, 200, 8 
+   CONTROL "&Identify Monitors", 1822, BUTTON, BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 184, 3, 61, 14 
+   CONTROL "", 1801, STATIC, SS_LEFT | SS_BITMAP | SS_NOTIFY | WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_TABSTOP, 7, 20, 238, 75 
+   CONTROL "", 1800, COMBOBOX, CBS_DROPDOWNLIST | WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_GROUP | WS_TABSTOP, 7, 100, 238, 200 
+   CONTROL "", 1811, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 7, 100, 238, 16 
+   CONTROL "&This is my main monitor", 1806, BUTTON, BS_CHECKBOX | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 7, 116, 180, 10 
+   CONTROL "&Extend the desktop onto this monitor", 1805, BUTTON, BS_CHECKBOX | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 7, 126, 180, 10 
+   CONTROL "&Resolution:", 1854, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 7, 140, 80, 8 
+   CONTROL "", 1808, "msctls_trackbar32", TBS_HORZ | TBS_AUTOTICKS | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 21, 150, 117, 21 
+   CONTROL "Low", 1815, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE, 7, 152, 15, 8 
+   CONTROL "High", 1816, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE, 141, 152, 21, 8 
+   CONTROL "9999 X 9999 pixels", 1814, STATIC, SS_CENTER | WS_CHILD | WS_VISIBLE, 17, 171, 127, 10 
+   CONTROL "&Colors:", 1855, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 175, 140, 30, 8 
+   CONTROL "", 1807, COMBOBOX, CBS_DROPDOWNLIST | CBS_AUTOHSCROLL | CBS_SORT | WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_TABSTOP, 175, 150, 70, 80 
+   //CONTROL "<A ID=\"idBestDisplay\">How do I get the best display?</A>", 1848, "SysLink", WS_CHILD | WS_VISIBLE | WS_TABSTOP, 7, 188, 110, 8 
+   CONTROL "Ad&vanced Settings...", 1802, BUTTON, BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 175, 184, 70, 14 
+END
+
+IDD_APPEARANCEBOX DIALOGEX 0, 0, 252, 237
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Advanced Appearance"
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+FONT 8, "MS Sans Serif", 400, 0, 0x1
+BEGIN
+    CONTROL "", 1125, "Static", WS_BORDER | SS_BITMAP | SS_NOTIFY | SS_CENTERIMAGE | WS_CHILD | WS_VISIBLE, 7, 5, 238, 120
+    CONTROL "If you select a windows and buttons setting other than Windows Classic, it will override the following settings, except in some older programs.", -1, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 7, 132, 238, 16
+    CONTROL "&Item:", 1142, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 7, 159, 26, 9
+    CONTROL "", 1126, COMBOBOX, CBS_DROPDOWNLIST | CBS_SORT | WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_TABSTOP, 7, 169, 131, 200
+    CONTROL "Si&ze:", 1127, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 142, 159, 16, 9
+    CONTROL "", 1128, EDIT, ES_RIGHT | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_GROUP | WS_TABSTOP, 142, 169, 38, 13
+    CONTROL "", 1133, "msctls_updown32", UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_GROUP, 172, 169, 10, 13
+    CONTROL "Co&lor 1:", 1134, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 184, 159, 28, 9
+    CONTROL "", 1135, BUTTON, BS_BITMAP | BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 184, 169, 28, 13
+    CONTROL "Color &2:", 1140, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 216, 159, 28, 9
+    CONTROL "", 1141, BUTTON, BS_BITMAP | BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 216, 169, 28, 13
+    CONTROL "&Font:", 1137, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 7, 188, 20, 9
+    CONTROL "", 1129, COMBOBOX, CBS_DROPDOWN | CBS_SORT | WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_TABSTOP, 7, 198, 131, 200
+    CONTROL "Siz&e:", 1139, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 142, 188, 17, 8
+    CONTROL "", 1130, COMBOBOX, CBS_DROPDOWN | WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_TABSTOP, 142, 198, 38, 200
+    CONTROL "Colo&r:", 1138, STATIC, SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 184, 188, 20, 9
+    CONTROL "", 1136, BUTTON, BS_BITMAP | BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 184, 198, 28, 13
+    CONTROL "B", 1131, BUTTON, BS_CHECKBOX | BS_PUSHLIKE | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 216, 198, 14, 13
+    CONTROL "I", 1132, BUTTON, BS_CHECKBOX | BS_PUSHLIKE | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 230, 198, 14, 13
+    CONTROL "OK", IDOK, BUTTON, BS_DEFPUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 141, 219, 50, 14
+    CONTROL "Cancel", IDCANCEL, BUTTON, BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 195, 219, 50, 14
+END
+ 
+ 
+IDD_EFFECTSDLG DIALOGEX 0, 0, 270, 88
+STYLE DS_SHELLFONT | DS_MODALFRAME | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
+CAPTION "Effects"
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+FONT 8, "MS Shell Dlg"
+BEGIN
+   CONTROL "U&se the following method to smooth edges of screen fonts:", 1177, BUTTON, BS_AUTOCHECKBOX | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 7, 7, 220, 10 
+   CONTROL "", 1184, COMBOBOX, CBS_DROPDOWNLIST | WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_TABSTOP, 20, 19, 80, 42 
+   CONTROL "Show sh&adows under menus", 1185, BUTTON, BS_AUTOCHECKBOX | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 7, 38, 220, 10 
+   CONTROL "Show &window contents while dragging", 1179, BUTTON, BS_AUTOCHECKBOX | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 7, 50, 220, 10 
+   CONTROL "OK", 1, BUTTON, BS_DEFPUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 161, 68, 50, 14 
+   CONTROL "Cancel", 2, BUTTON, BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 215, 68, 50, 14 
+END
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE 
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+BEGIN
+  1480, 	"Type a name for the scheme you want to save."
+  1481, 	"Select the scheme you want to delete."
+  2000, 	"Windows Classic"
+  2001, 	"Advanced Display and Theme Properties"
+  2002, 	"Normal"
+  2003, 	"Windows Classic style"
+  2004, 	"Current"
+  2005, 	"Windows Standard"
+  2006, 	"%ls's Custom Theme"
+  2007, 	"Themes"
+  2008, 	"THEMES\\"
+  2009, 	"My Current Theme"
+  2010, 	"Browse..."
+  2011, 	"Theme Files|*.Theme"
+  2012, 	"Open Theme"
+  2013, 	"&Use transition effects for menus and tooltips"
+  2014, 	"Windows Default.theme"
+  2015, 	"More themes online..."
+  2016, 	"Windows Classic"
+  2017, 	"Windows XP"
+  2019, 	"Normal"
+  2020, 	"Large"
+  2021, 	"Extra Large"
+  2022, 	"(None)"
+  2023, 	"Display Settings"
+  2025, 	"%s (Modified)"
+  2026, 	"Modified Theme"
+  2027, 	"NormalColor"
+  2028, 	"NormalSize"
+  2029, 	"NormalColor"
+  2030, 	"NormalSize"
+  2031, 	"On &resume, display Welcome screen"
+  2032, 	"My Favorite Theme.theme"
+  2033, 	"Theme Files\x00*.Theme"
+  2043, 	"Windows default"
+  2045, 	"Normal size (96 DPI)"
+  2046, 	"Large size (120 DPI)"
+  2050, 	"Please Wait"
+  2051, 	"%WinDir%web\\wallpaper\\Bliss.bmp"
+  2613, 	"Use &large icons"
+  2617, 	"PLUS!.HLP"
+  2621, 	"Effects"
+  2622, 	"Fade effect"
+  2623, 	"Scroll effect"
+  2624, 	"ClearType"
+  2625, 	"Standard"
+  2626, 	"Effects"
+  2627, 	"(Default Monitor)"
+  2628, 	"(Multiple Monitors)"
+  2638, 	"Change Settings"
+  2640, 	"Reverting in %d seconds"
+  2641, 	"%1!d!. %2 on %3"
+  2642, 	"%s and %s"
+  2643, 	"Monitor # %d"
+  2644, 	"The monitor you have selected is currently disabled. If you enable this monitor, then it will be used as part of your Windows desktop; you can move your mouse to it, place icons on it, and show program windows on it. \r\n\n"
+  2645, 	"Do you want to enable this monitor?"
+  2652, 	"Not Active"
+  2653, 	"Primary Display"
+  2654, 	"Secondary Display"
+  2655, 	"Lowest (4 bit)"
+  2656, 	"Low (8 bit)"
+  2657, 	"Medium (15 bit)"
+  2658, 	"Medium (16 bit)"
+  2659, 	"High (24 bit)"
+  2660, 	"Highest (32 bit)"
+  2661, 	"%d by %d pixels"
+  2662, 	"Change DPI Setting"
+  2666, 	"Custom setting..."
+  2667, 	"Normal size (%d dpi)"
+  2668, 	"%d%% normal size (%d dpi)"
+  2670, 	"Arial"
+  2671, 	"10 point %s at %d pixels per inch."
+  2672, 	"To set custom font size, drag ruler."
+  2750, 	"%SystemRoot%\\media\\ding.wav"
+  2751, 	"%SystemRoot%\\media\\notify.wav"
+  2752, 	"chord.wav"
+  2753, 	"Windows Logon Sound.wav"
+  3000,     "Error Applying Visual Styles"
+  3001,     "The visual styles could not be applied."
+  3002,     "The visual styles could not be applied because the file failed to load.  %s\n\nDetails:\n%s"
+  3005, 	"Error Loading Theme"
+  3008, 	"The theme could not load.\n\nFile: %1"
+  3009, 	"An error occurred deleting the theme.\n\nTheme: %1"
+  3010, 	"Error Deleting Theme"
+  3011, 	"The theme could not load because one of the needed theme files could not be found.  This can happen with themes that are not installed or authored correctly.  You should verify that the wallpaper, screensaver, icons, sounds, and other files are in the correct location.\n\nTheme: %s"
+  3012, 	"Error Loading Visual Styles"
+  3013, 	"The visual styles could not be loaded because the file failed to load."
+END

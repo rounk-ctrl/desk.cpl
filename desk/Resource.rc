@@ -119,8 +119,6 @@ BEGIN
     IDS_THEMESDESC          "Change the appearance of your desktop, such as the background, screen saver, colors, font sizes, and screen resolution."
 END
 
-#include "Resource.en-US.rc"
-
 #endif    // English (United States) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -136,3 +134,9 @@ END
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
 
+
+#ifdef VISTA
+#include "Resource-vista.en-US.rc"
+#else
+#include "Resource-xp.en-US.rc"
+#endif
