@@ -17,6 +17,7 @@ private:
 		MESSAGE_HANDLER(WM_DESTROY, OnDestroy)
 		COMMAND_HANDLER(1111, CBN_SELCHANGE, OnComboboxChange)
 		COMMAND_HANDLER(1114, CBN_SELCHANGE, OnClrComboboxChange)
+		COMMAND_HANDLER(1114, LBN_SELCHANGE, OnThemeListChange)
 		COMMAND_HANDLER(1116, CBN_SELCHANGE, OnFontComboboxChange)
 		COMMAND_HANDLER(1117, BN_CLICKED, OnAdvanced)
 		COMMAND_HANDLER(1118, BN_CLICKED, OnEffects)
@@ -27,6 +28,7 @@ private:
 	BOOL OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
 	BOOL OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnEffects(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
+	BOOL OnThemeListChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnClrComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
 	BOOL OnFontComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
@@ -41,7 +43,6 @@ private:
 	void _FilterHiddenThemes();
 	BOOL _UpdateThemePreview(BOOL bUseMsstyleColor = FALSE);
 
-
 	HWND hThemesCombobox;
 	HWND hColorCombobox;
 	HWND hSizeCombobox;
@@ -54,6 +55,7 @@ private:
 	SCHEMEDATA* schemeMap = NULL;
 	BOOL themePreviewValid = FALSE;
 	ULONG mapSize;
+	BOOL fVistaList = FALSE;
 
 	// -ve sizes are fixed with preview size in wndprvw
 	MYWINDOWINFO wnd[3] =

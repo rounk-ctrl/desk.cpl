@@ -50,6 +50,10 @@ static void SelectVariantItem(HWND combo, const std::vector<std::wstring>& names
 
 BOOL CAppearanceDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
 {
+#ifdef VISTA
+	fVistaList = TRUE;
+#endif
+
 	hPreviewWnd = GetDlgItem(1110);
 	hThemesCombobox = GetDlgItem(1111);
 	hColorCombobox = GetDlgItem(1114);
@@ -81,11 +85,6 @@ BOOL CAppearanceDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, B
 
 	_FilterHiddenThemes();
 
-	// add classic style
-	int index = ComboBox_AddString(hThemesCombobox, CString(MAKEINTRESOURCE(2003)));
-	ComboBox_SetItemData(hThemesCombobox, index, L"(classic)");
-	msstyle.push_back((LPWSTR)L"(classic)");
-
 	HKEY key;
 	RegOpenKeyEx(HKEY_CURRENT_USER, L"Control Panel\\Appearance\\Schemes", 0, KEY_READ, &key);
 	if (!key) return FALSE;
@@ -115,32 +114,50 @@ BOOL CAppearanceDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, B
 		HRESULT hr = GetThemeDocumentationProperty(style, SZ_THDOCPROP_DISPLAYNAME, name, ARRAYSIZE(name));
 
 		int index = 0;
+		LPWSTR thing = NULL;
 		if (SUCCEEDED(hr) && name[0] != L'\0')
 		{
-			index = ComboBox_AddString(hThemesCombobox, name);
+			thing = name;
 		}
 		else if (PathFileExists(style))
 		{
-			index = ComboBox_AddString(hThemesCombobox, PathFindFileName(style));
+			thing = PathFindFileName(style);
 		}
 		else continue;
 
+#ifdef VISTA
+		index = ListBox_AddString(hColorCombobox, thing);
+		ListBox_SetItemData(hColorCombobox, index, (LPARAM)style);
+#else
+		index = ComboBox_AddString(hThemesCombobox, thing);
 		ComboBox_SetItemData(hThemesCombobox, index, (LPARAM)style);
+#endif
 	}
+
+	// add classic style
+	int index = ComboBox_AddString(hThemesCombobox, CString(MAKEINTRESOURCE(2003)));
+	ComboBox_SetItemData(hThemesCombobox, index, L"(classic)");
+	msstyle.push_back((LPWSTR)L"(classic)");
+
 	int selindex = _FindCurrentIndex();
 	if (selindex != -1)
 	{
+#ifdef VISTA
+		ListBox_SetCurSel(hColorCombobox, selindex);
+		_UpdateColorBox((LPWSTR)L"(classic)");
+#else
 		ComboBox_SetCurSel(hThemesCombobox, selindex);
 		LPWSTR data = (LPWSTR)ComboBox_GetItemData(hThemesCombobox, selindex);
 		_UpdateColorBox(data);
 		_UpdateFontBox(data);
+#endif
 	}
+
 
 	HBITMAP ebmp;
 	pWndPreview = Make<CWindowPreview>(size, wnd, (int)ARRAYSIZE(wnd), PAGETYPE::PT_APPEARANCE, nullptr, GetDpiForWindow(m_hWnd));
 	pWndPreview->GetPreviewImage(&ebmp);
 	SetBitmap(hPreviewWnd, ebmp);
-	_UpdateThemePreview();
 
 	return 0;
 }
@@ -169,38 +186,62 @@ BOOL CAppearanceDlgProc::OnAdvanced(UINT code, UINT id, HWND hWnd, BOOL& bHandle
 
 	if (ret == 1)
 	{
-		selectedTheme->newColor = prevColor;
-		if (selectedTheme->selectedScheme)
+		if (fVistaList)
 		{
-			if (selectedTheme->selectedScheme->variant == CUSTOM_SCHEME)
+			if (selectedTheme->szMsstylePath != L"(classic)")
 			{
-				free(selectedTheme->selectedScheme);
-				selectedTheme->selectedScheme = NULL;
-				selectedTheme->fThemePgMsstyleUpdate = true;
-			}
-
-			int i = ComboBox_GetCurSel(hThemesCombobox);
-			if (i != -1)
-			{
-				LPWSTR data = (LPWSTR)ComboBox_GetItemData(hThemesCombobox, i);
-				if (StrCmpI(data, L"(classic)") != 0)
+				if (!CreateThemedMetricsScheme(GetDpiForWindow(m_hWnd), theme))
 				{
-					if (!CreateThemedMetricsScheme(GetDpiForWindow(m_hWnd), theme))
-					{
-						CloseThemeFile(theme);
-						themePreviewValid = FALSE;
-						ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
-						return 0;
-					}
-					if (selectedTheme->selectedScheme)
-					{
-						selectedTheme->selectedScheme->rgb[COLOR_BACKGROUND] =
-							(selectedTheme->newColor != 0xB0000000) ? selectedTheme->newColor : GetDeskopColor();
-					}
+					CloseThemeFile(theme);
+					themePreviewValid = FALSE;
+					ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
+					return 0;
 				}
-				else
+				if (selectedTheme->selectedScheme)
+					selectedTheme->selectedScheme->rgb[COLOR_BACKGROUND] =
+					(selectedTheme->newColor != 0xB0000000) ? selectedTheme->newColor : GetDeskopColor();
+			}
+			else
+			{
+				ULONG_PTR data = (ULONG_PTR)ListBox_GetItemData(hColorCombobox, ListBox_GetCurSel(hColorCombobox));
+				selectedTheme->selectedScheme = (data >= (ULONG_PTR)schemeMap && data < (ULONG_PTR)(schemeMap + mapSize)) ? (SCHEMEDATA*)data : NULL;
+			}
+		}
+		else
+		{
+			selectedTheme->newColor = prevColor;
+			if (selectedTheme->selectedScheme)
+			{
+				if (selectedTheme->selectedScheme->variant == CUSTOM_SCHEME)
 				{
-					_UpdateFontBox(data);
+					free(selectedTheme->selectedScheme);
+					selectedTheme->selectedScheme = NULL;
+					selectedTheme->fThemePgMsstyleUpdate = true;
+				}
+
+				int i = ComboBox_GetCurSel(hThemesCombobox);
+				if (i != -1)
+				{
+					LPWSTR data = (LPWSTR)ComboBox_GetItemData(hThemesCombobox, i);
+					if (StrCmpI(data, L"(classic)") != 0)
+					{
+						if (!CreateThemedMetricsScheme(GetDpiForWindow(m_hWnd), theme))
+						{
+							CloseThemeFile(theme);
+							themePreviewValid = FALSE;
+							ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
+							return 0;
+						}
+						if (selectedTheme->selectedScheme)
+						{
+							selectedTheme->selectedScheme->rgb[COLOR_BACKGROUND] =
+								(selectedTheme->newColor != 0xB0000000) ? selectedTheme->newColor : GetDeskopColor();
+						}
+					}
+					else
+					{
+						_UpdateFontBox(data);
+					}
 				}
 			}
 		}
@@ -221,6 +262,38 @@ BOOL CAppearanceDlgProc::OnEffects(UINT code, UINT id, HWND hWnd, BOOL& bHandled
 {
 	CEffectsDlg dlg;
 	dlg.DoModal();
+	return 0;
+}
+
+BOOL CAppearanceDlgProc::OnThemeListChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
+{
+	int i = ListBox_GetCurSel(hColorCombobox);
+	if (i == LB_ERR) return 0;
+
+	LPARAM data = ListBox_GetItemData(hColorCombobox, i);
+	BOOL isClassic = !data || (data >= (LPARAM)schemeMap && data < (LPARAM)(schemeMap + mapSize));
+
+	if (isClassic)
+	{
+		SelectVisualStyle(L"(classic)");
+		if (selectedTheme->selectedScheme && selectedTheme->selectedScheme->variant == CUSTOM_SCHEME)
+			free(selectedTheme->selectedScheme);
+		selectedTheme->selectedScheme = (SCHEMEDATA*)data;
+	}
+	else
+	{
+		LPWSTR style = (LPWSTR)data;
+		if (!SelectVisualStyle(style))
+		{
+			ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
+			return 0;
+		}
+	}
+
+	selectedTheme->fThemePgMsstyleUpdate = true;
+	selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
+	_UpdateThemePreview(TRUE);
+	SetModified(TRUE);
 	return 0;
 }
 
@@ -294,6 +367,10 @@ BOOL CAppearanceDlgProc::OnComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 
 BOOL CAppearanceDlgProc::OnClrComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 {
+#ifdef VISTA
+	return OnThemeListChange(code, id, hWnd, bHandled);
+#endif
+
 	int i = ComboBox_GetCurSel(hColorCombobox);
 	if (i == CB_ERR) return 0;
 	if (selectedTheme->szMsstylePath != L"(classic)")
@@ -440,10 +517,15 @@ void CAppearanceDlgProc::_UpdateColorBox(LPWSTR data)
 	{
 		for (ULONG j = 0; j < mapSize; j++)
 		{
-			int index = ComboBox_AddString(hColorCombobox, schemeMap[j].name);
 			schemeMap[j].schemeMapIndex = j;
 
+#ifdef VISTA
+			int index = ListBox_AddString(hColorCombobox, schemeMap[j].name);
+			ListBox_SetItemData(hColorCombobox, index, &schemeMap[j]);
+#else
+			int index = ComboBox_AddString(hColorCombobox, schemeMap[j].name);
 			ComboBox_SetItemData(hColorCombobox, index, &schemeMap[j]);
+#endif
 		}
 		_FixColorBox();
 	}
@@ -622,7 +704,7 @@ void CAppearanceDlgProc::_FixColorBox()
 				if (j == 0) flags = flags | HAS_LARGE;
 				if (j == 1) flags = flags | HAS_EXTRA_LARGE;
 
-				StrTrim(value, variants[j]);
+				*StrStrI(value, variants[j]) = L'\0';
 
 				SCHEMEDATA* data = (SCHEMEDATA*)ComboBox_GetItemData(hColorCombobox, i);
 				data->variant = flags;
@@ -639,9 +721,14 @@ void CAppearanceDlgProc::_FixColorBox()
 
 int CAppearanceDlgProc::_FindCurrentIndex()
 {
-	for (int i = 0; i < ComboBox_GetCount(hThemesCombobox); ++i)
+	int count = ComboBox_GetCount(hThemesCombobox);
+	if (fVistaList) count = ListBox_GetCount(hColorCombobox);
+
+	for (int i = 0; i < count; ++i)
 	{
 		LPWSTR data = (LPWSTR)ComboBox_GetItemData(hThemesCombobox, i);
+		if (fVistaList) data = (LPWSTR)ListBox_GetItemData(hColorCombobox, i);
+
 		if (data && StrCmpI(data, selectedTheme->szMsstylePath.c_str()) == 0) return i;
 	}
 	return CB_ERR;

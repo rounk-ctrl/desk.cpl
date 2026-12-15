@@ -297,18 +297,26 @@ void CreateBlankScheme()
 BOOL SelectVisualStyle(PCWSTR path, BOOL useCurrentVariant)
 {
 	if (!path || !*path) return FALSE;
-	if (StrCmpI(path, selectedTheme->szMsstylePath.c_str()) == 0
-		&& (!selectedTheme->szColorName.empty() && !selectedTheme->szSizeName.empty()
-			|| StrCmpI(path, L"(classic)") == 0)) return TRUE;
+	BOOL classic = StrCmpI(path, L"(classic)") == 0;
+
+	// Already selected, nothing to do
+	if (StrCmpI(path, selectedTheme->szMsstylePath.c_str()) == 0)
+	{
+		if (classic) return TRUE;
+		if (!selectedTheme->szColorName.empty() && !selectedTheme->szSizeName.empty()) return TRUE;
+		
+	}
 
 	WCHAR color[MAX_PATH + 1] = {};
 	WCHAR size[MAX_PATH + 1] = {};
-	if (StrCmpI(path, L"(classic)") != 0)
+
+	if (!classic)
 	{
 		WCHAR currentPath[MAX_PATH] = {};
 		BOOL current = useCurrentVariant && SUCCEEDED(GetCurrentThemeName(currentPath,
 			ARRAYSIZE(currentPath), color, ARRAYSIZE(color), size, ARRAYSIZE(size)))
 			&& StrCmpI(currentPath, path) == 0;
+
 		if (!current && (!GetThemeDefaults || FAILED(GetThemeDefaults(path,
 			color, ARRAYSIZE(color), size, ARRAYSIZE(size))))) return FALSE;
 		if (!*color || !*size) return FALSE;
