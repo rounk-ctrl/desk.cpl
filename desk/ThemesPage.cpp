@@ -198,6 +198,13 @@ BOOL CThemeDlgProc::OnApply()
 	if (selectedTheme->newColor != 0xB0000000)
 		apply_flags |= THEMETOOL_APPLY_FLAG_IGNORE_COLOR;
 
+	// apply metrics
+	if (!selectedTheme->fThemePgMsstyleUpdate)
+	{
+		SetSystemVisualStyle(selectedTheme->szMsstylePath.c_str(),
+			selectedTheme->szColorName.c_str(), selectedTheme->szSizeName.c_str(), AT_SET_METRICS);
+	}
+
 	if (FAILED(pThemeManager->SetCurrentTheme(m_hWnd, index, TRUE, apply_flags, 0)))
 	{
 		ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3001), MAKEINTRESOURCE(3000), MB_OK | MB_ICONERROR);

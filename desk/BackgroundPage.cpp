@@ -16,10 +16,6 @@ using namespace Microsoft::WRL;
 using namespace Microsoft::WRL::Details;
 
 std::vector<LPWSTR> carouselWallpapers;
-const COMDLG_FILTERSPEC file_types[] = {
-	{L"All Picture Files (*.bmp;*.gif;*.jpg;*.jpeg;*.dib;*.png)",
-	L"*.bmp;*.gif;*.jpg;*.jpeg;*.dib;*.png"},
-};
 
 struct SlideshowThreadData {
 	HWND wnd;
@@ -227,55 +223,24 @@ BOOL CBackgroundDlgProc::OnBgSizeChange(UINT code, UINT id, HWND hWnd, BOOL& bHa
 BOOL CBackgroundDlgProc::OnBrowse(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 {
 	LPWSTR path = NULL;
+	wchar_t szFile[MAX_PATH];
+	OPENFILENAME ofn = { sizeof(ofn) };
+	ofn.hwndOwner = m_hWnd;
+	ofn.lpstrFile = szFile;
+	ofn.lpstrFile[0] = '\0';
+	ofn.nMaxFile = sizeof(szFile);
+	ofn.lpstrFilter = L"All Picture Files (*.bmp;*.gif;*.jpg;*.jpeg;*.dib;*.png)\0*.bmp;*.gif;*.jpg;*.jpeg;*.dib;*.png\0";
+	ofn.nFilterIndex = 1;
+	ofn.lpstrFileTitle = NULL;
+	ofn.nMaxFileTitle = 0;
+	ofn.lpstrInitialDir = NULL;
+	ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST;
 
-	IFileDialog* pfd;
-	HRESULT hr = CoCreateInstance(CLSID_FileOpenDialog, NULL, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&pfd));
-	if (SUCCEEDED(hr))
+	if (GetOpenFileName(&ofn) == TRUE)
 	{
-		// get options
-		DWORD dwFlags;
-		hr = pfd->GetOptions(&dwFlags);
-
-		// set the file types
-		hr = pfd->SetFileTypes(ARRAYSIZE(file_types), file_types);
-
-		// the first element from the array
-		hr = pfd->SetFileTypeIndex(1);
-		pfd->SetTitle(L"Browse");
-
-		// Show the dialog
-		hr = pfd->Show(hWnd);
-
-		if (SUCCEEDED(hr))
-		{
-			IShellItem* psiResult;
-			hr = pfd->GetResult(&psiResult);
-			if (SUCCEEDED(hr)) {
-				hr = psiResult->GetDisplayName(SIGDN_FILESYSPATH, &path);
-			}
-			pfd->Release();
-		}
+		path = ofn.lpstrFile;
 	}
-	else
-	{
-		wchar_t szFile[MAX_PATH];
-		OPENFILENAME ofn = { sizeof(ofn) };
-		ofn.hwndOwner = m_hWnd;
-		ofn.lpstrFile = szFile;
-		ofn.lpstrFile[0] = '\0';
-		ofn.nMaxFile = sizeof(szFile);
-		ofn.lpstrFilter = L"All Picture Files (*.bmp;*.gif;*.jpg;*.jpeg;*.dib;*.png)\0*.bmp;*.gif;*.jpg;*.jpeg;*.dib;*.png\0";
-		ofn.nFilterIndex = 1;
-		ofn.lpstrFileTitle = NULL;
-		ofn.nMaxFileTitle = 0;
-		ofn.lpstrInitialDir = NULL;
-		ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST;
 
-		if (GetOpenFileName(&ofn) == TRUE)
-		{
-			path = ofn.lpstrFile;
-		}
-	}
 	if (path && lstrlen(path) != 0)
 	{
 		int inde = AddItem(hListView, ListView_GetItemCount(hListView), path);
@@ -542,7 +507,7 @@ BOOL CBackgroundDlgProc::OnSetActive()
 	if (!selectedTheme->customWallpaperSelection && !fWallpaperApply)
 	{
 		AddMissingWallpapers();
-		
+
 		if (!fInit) SelectCurrentWallpaper();
 		else fInit = FALSE;
 
