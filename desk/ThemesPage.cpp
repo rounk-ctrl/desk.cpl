@@ -185,6 +185,8 @@ BOOL CThemeDlgProc::OnDelete(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 
 BOOL CThemeDlgProc::OnSave(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 {
+	LPWSTR szTheme = (LPWSTR)ComboBox_GetItemData(hCombobox, ComboBox_GetCurSel(hCombobox));
+
 	WCHAR szDestPath[MAX_PATH] = { 0 };
 	LoadString(g_hinst, 2032, szDestPath, MAX_PATH);
 
@@ -206,16 +208,24 @@ BOOL CThemeDlgProc::OnSave(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 		LPWSTR themeName = StrDup(PathFindFileName(ofn.lpstrFile));
 		PathRemoveExtension(themeName);
 
-		LPWSTR szTheme;
-		pThemeManager->CloneAndSetCurrentTheme(m_hWnd, themeName, &szTheme);
-
 		CopyFile(szTheme, ofn.lpstrFile, FALSE);
 
 		WritePrivateProfileString(L"Theme", L"DisplayName", themeName, ofn.lpstrFile);
 		WritePrivateProfileString(L"Theme", L"ThemeId", NULL, ofn.lpstrFile);
-	}
 
-	ReloadThemeList();
+		// copy to localappdata to make it visible to thememanager
+		PWSTR localAppData = nullptr;
+		SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &localAppData);
+
+		WCHAR szLocalTheme[MAX_PATH] = { 0 };
+		StringCchPrintfW(szLocalTheme, MAX_PATH, L"%s\\Microsoft\\Windows\\Themes\\%s.theme", localAppData, themeName);
+		CoTaskMemFree(localAppData);
+
+		CopyFile(ofn.lpstrFile, szLocalTheme, FALSE);
+		pThemeManager->Refresh();
+		ReloadThemeList(szLocalTheme);
+		::EnableWindow(GetDlgItem(1108), IsThemePack((LPWSTR)szLocalTheme));
+	}
 
 	return 0;
 }
@@ -298,10 +308,11 @@ BOOL CThemeDlgProc::OnSetActive()
 	return 0;
 }
 
-void CThemeDlgProc::ReloadThemeList()
+void CThemeDlgProc::ReloadThemeList(LPWSTR customTheme)
 {
 	ComboBox_ResetContent(hCombobox);
 
+	int currThem = -1;
 	int count = 0;
 	pThemeManager->GetThemeCount(&count);
 	for (int i = 0; i < count; ++i)
@@ -317,14 +328,16 @@ void CThemeDlgProc::ReloadThemeList()
 		themeClass->GetPath(0, &pstr);
 
 		int ind = ComboBox_AddString(hCombobox, str);
-		ComboBox_SetItemData(hCombobox, ind, PathFindFileName(pstr));
+		ComboBox_SetItemData(hCombobox, ind, pstr);
+
+		if (customTheme && StrCmpI(pstr, customTheme) == 0) currThem = ind;
 	}
 
 	int onlineIdx = ComboBox_AddString(hCombobox, CString(MAKEINTRESOURCE(2015)));
 	ComboBox_SetItemData(hCombobox, onlineIdx, THEME_ITEM_ONLINE);
 
-	int currThem = 0;
-	pThemeManager->GetCurrentTheme(&currThem);
+
+	if (currThem == -1) pThemeManager->GetCurrentTheme(&currThem);
 	ComboBox_SetCurSel(hCombobox, currThem);
 	m_nPrevThemeSel = currThem;
 

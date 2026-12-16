@@ -30,12 +30,11 @@ private:
     BOOL OnThemeRefreshComplete(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
     BOOL OnDelete(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
     BOOL OnSave(UINT code, UINT id, HWND hWnd, BOOL& bHandled);
-
     BOOL OnApply();
     BOOL OnSetActive();
 
     // custom methods
-    void ReloadThemeList();
+    void ReloadThemeList(LPWSTR customTheme = NULL);
     void UpdateThemeInfo(LPWSTR ws);
     void OpenMoreThemesOnline();
     bool IsThemePack(LPWSTR pszPath);
