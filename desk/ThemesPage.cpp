@@ -183,6 +183,43 @@ BOOL CThemeDlgProc::OnDelete(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 	return 0;
 }
 
+BOOL CThemeDlgProc::OnSave(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
+{
+	WCHAR szDestPath[MAX_PATH] = { 0 };
+	LoadString(g_hinst, 2032, szDestPath, MAX_PATH);
+
+	WCHAR szFilter[MAX_PATH] = { 0 };
+	LoadString(g_hinst, 2033, szFilter, MAX_PATH);
+
+	OPENFILENAMEW ofn = { 0 };
+	ofn.lStructSize = sizeof(ofn);
+	ofn.hwndOwner = m_hWnd;
+	ofn.lpstrFilter = szFilter;
+	ofn.nFilterIndex = 1;
+	ofn.lpstrFile = szDestPath;
+	ofn.nMaxFile = MAX_PATH;
+	ofn.lpstrDefExt = L"theme";
+	ofn.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
+
+	if (GetSaveFileName(&ofn))
+	{
+		LPWSTR themeName = StrDup(PathFindFileName(ofn.lpstrFile));
+		PathRemoveExtension(themeName);
+
+		LPWSTR szTheme;
+		pThemeManager->CloneAndSetCurrentTheme(m_hWnd, themeName, &szTheme);
+
+		CopyFile(szTheme, ofn.lpstrFile, FALSE);
+
+		WritePrivateProfileString(L"Theme", L"DisplayName", themeName, ofn.lpstrFile);
+		WritePrivateProfileString(L"Theme", L"ThemeId", NULL, ofn.lpstrFile);
+	}
+
+	ReloadThemeList();
+
+	return 0;
+}
+
 BOOL CThemeDlgProc::OnApply()
 {
 	if (!m_bThemeChanged)
