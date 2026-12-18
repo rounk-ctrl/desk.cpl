@@ -2,6 +2,7 @@
 #include "helper.h"
 #include "desk.h"
 #include "uxtheme.h"
+#include "cscheme.h"
 
 VOID _TerminateProcess(PROCESS_INFORMATION& hp)
 {
@@ -29,8 +30,11 @@ COLORREF GetDeskopColor()
 	}
 	else
 	{
+		/*
 		auto themeClass = std::make_unique<CTheme>(currentITheme);
 		themeClass->GetBackgroundColor(&clr);
+		*/
+		clr = NcGetSysColor(COLOR_DESKTOP);
 	}
 	return clr;
 }
@@ -294,36 +298,31 @@ void CreateBlankScheme()
 	}
 }
 
-BOOL SelectVisualStyle(PCWSTR path, BOOL useCurrentVariant)
+BOOL SelectVisualStyle(PCWSTR path, LPWSTR pColor, LPWSTR pSize, BOOL useCurrentVariant)
 {
 	if (!path || !*path) return FALSE;
 	BOOL classic = StrCmpI(path, L"(classic)") == 0;
 
-	// Already selected, nothing to do
-	if (StrCmpI(path, selectedTheme->szMsstylePath.c_str()) == 0)
-	{
-		if (classic) return TRUE;
-		if (!selectedTheme->szColorName.empty() && !selectedTheme->szSizeName.empty()) return TRUE;
-		
-	}
-
-	WCHAR color[MAX_PATH + 1] = {};
-	WCHAR size[MAX_PATH + 1] = {};
-
 	if (!classic)
 	{
-		WCHAR currentPath[MAX_PATH] = {};
-		BOOL current = useCurrentVariant && SUCCEEDED(GetCurrentThemeName(currentPath,
-			ARRAYSIZE(currentPath), color, ARRAYSIZE(color), size, ARRAYSIZE(size)))
-			&& StrCmpI(currentPath, path) == 0;
+		if (!pColor && !pSize)
+		{
+			WCHAR color[MAX_PATH + 1] = {};
+			WCHAR size[MAX_PATH + 1] = {};
 
-		if (!current && (!GetThemeDefaults || FAILED(GetThemeDefaults(path,
-			color, ARRAYSIZE(color), size, ARRAYSIZE(size))))) return FALSE;
-		if (!*color || !*size) return FALSE;
+			if (!useCurrentVariant && (!GetThemeDefaults || FAILED(GetThemeDefaults(path, color, ARRAYSIZE(color), size, ARRAYSIZE(size))))) return FALSE;
+			if (!*color || !*size) return FALSE;
+
+			selectedTheme->szColorName = color;
+			selectedTheme->szSizeName = size;
+		}
+		else
+		{
+			selectedTheme->szColorName = pColor;
+			selectedTheme->szSizeName = pSize;
+		}
 	}
 	selectedTheme->szMsstylePath = path;
-	selectedTheme->szColorName = color;
-	selectedTheme->szSizeName = size;
 	return TRUE;
 }
 

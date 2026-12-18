@@ -66,7 +66,7 @@ BOOL CAppearanceDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, B
 		pThemeManager->GetCurrentTheme(&cur);
 		pThemeManager->GetTheme(cur, &currentITheme);
 
-		SelectVisualStyle(L"(classic)");
+		SelectVisualStyle(L"(classic)", NULL,NULL);
 		if (!IsClassicThemeEnabled())
 		{
 			auto themeClass = std::make_unique<CTheme>(currentITheme);
@@ -74,7 +74,15 @@ BOOL CAppearanceDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, B
 			LPWSTR path = nullptr;
 			themeClass->get_VisualStyle(&path);
 
-			SelectVisualStyle(path, TRUE);
+			LPWSTR themePath = nullptr;
+			themeClass->GetPath(0, &themePath);
+
+			WCHAR color[50] = { 0 };
+			WCHAR size[50] = { 0 };
+			GetPrivateProfileString(L"VisualStyles", L"ColorStyle", L"", color, ARRAYSIZE(color), themePath);
+			GetPrivateProfileString(L"VisualStyles", L"Size", L"", size, ARRAYSIZE(size), themePath);
+
+			SelectVisualStyle(path, color, size, TRUE);
 		}
 	}
 
@@ -275,7 +283,7 @@ BOOL CAppearanceDlgProc::OnThemeListChange(UINT code, UINT id, HWND hWnd, BOOL& 
 
 	if (isClassic)
 	{
-		SelectVisualStyle(L"(classic)");
+		SelectVisualStyle(L"(classic)", NULL, NULL);
 		if (selectedTheme->selectedScheme && selectedTheme->selectedScheme->variant == CUSTOM_SCHEME)
 			free(selectedTheme->selectedScheme);
 		selectedTheme->selectedScheme = (SCHEMEDATA*)data;
@@ -283,13 +291,14 @@ BOOL CAppearanceDlgProc::OnThemeListChange(UINT code, UINT id, HWND hWnd, BOOL& 
 	else
 	{
 		LPWSTR style = (LPWSTR)data;
-		if (!SelectVisualStyle(style))
+		if (!SelectVisualStyle(style, NULL,NULL))
 		{
 			ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
 			return 0;
 		}
 	}
 
+	selectedTheme->customMsstyleSelection = true;
 	selectedTheme->fThemePgMsstyleUpdate = true;
 	selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
 	_UpdateThemePreview(TRUE);
@@ -349,7 +358,7 @@ BOOL CAppearanceDlgProc::OnComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 	int i = ComboBox_GetCurSel(hThemesCombobox);
 	if (i == CB_ERR) return 0;
 	LPWSTR data = (LPWSTR)ComboBox_GetItemData(hThemesCombobox, i);
-	if (!SelectVisualStyle(data))
+	if (!SelectVisualStyle(data, NULL,NULL))
 	{
 		ComboBox_SetCurSel(hThemesCombobox, _FindCurrentIndex());
 		ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
@@ -359,6 +368,7 @@ BOOL CAppearanceDlgProc::OnComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 	_UpdateColorBox(data);
 	_UpdateFontBox(data);
 	selectedTheme->fThemePgMsstyleUpdate = true;
+	selectedTheme->customMsstyleSelection = true;
 	selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
 	_UpdateThemePreview(TRUE);
 	SetModified(TRUE);
@@ -381,6 +391,7 @@ BOOL CAppearanceDlgProc::OnClrComboboxChange(UINT code, UINT id, HWND hWnd, BOOL
 	}
 	_UpdateFontBox(const_cast<LPWSTR>(selectedTheme->szMsstylePath.c_str()));
 	selectedTheme->fThemePgMsstyleUpdate = true;
+	selectedTheme->customMsstyleSelection = true;
 	selectedTheme->newColor = NcGetSysColor(COLOR_BACKGROUND);
 	_UpdateThemePreview(TRUE);
 	SetModified(TRUE);
@@ -406,6 +417,7 @@ BOOL CAppearanceDlgProc::OnFontComboboxChange(UINT code, UINT id, HWND hWnd, BOO
 		selectedTheme->szSizeName = sizeNames[index];
 	}
 	selectedTheme->fThemePgMsstyleUpdate = true;
+	selectedTheme->customMsstyleSelection = true;
 	_UpdateThemePreview(TRUE);
 	SetModified(TRUE);
 	return 0;
@@ -505,6 +517,7 @@ BOOL CAppearanceDlgProc::OnApply()
 		// delete temp scheme on combobox change
 	}
 
+	selectedTheme->customMsstyleSelection = false;
 	pThemeManager->UpdateCustomTheme();
 	return 0;
 }

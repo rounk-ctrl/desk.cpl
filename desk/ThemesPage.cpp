@@ -65,13 +65,22 @@ BOOL CThemeDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& 
 
 	if (selectedTheme->szMsstylePath.empty())
 	{
-		if (IsClassicThemeEnabled()) SelectVisualStyle(L"(classic)");
+		if (IsClassicThemeEnabled()) SelectVisualStyle(L"(classic)", NULL, NULL);
 		else
 		{
 			auto themeClass = std::make_unique<CTheme>(currentITheme);
 			LPWSTR path = nullptr;
 			themeClass->get_VisualStyle(&path);
-			if (!SelectVisualStyle(path, TRUE)) return FALSE;
+
+			LPWSTR themePath = nullptr;
+			themeClass->GetPath(0, &themePath);
+
+			WCHAR color[50] = { 0 };
+			WCHAR size[50] = { 0 };
+			GetPrivateProfileString(L"VisualStyles", L"ColorStyle", L"", color, ARRAYSIZE(color), themePath);
+			GetPrivateProfileString(L"VisualStyles", L"Size", L"", size, ARRAYSIZE(size), themePath);
+
+			if (!SelectVisualStyle(path, color, size, TRUE)) return FALSE;
 		}
 	}
 
@@ -127,7 +136,15 @@ BOOL CThemeDlgProc::OnThemeComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 	LPWSTR path = nullptr;
 	themeClass->get_VisualStyle(&path);
 
-	if (!SelectVisualStyle(PathFileExists(path) ? path : L"(classic)"))
+	LPWSTR themePath = nullptr;
+	themeClass->GetPath(0, &themePath);
+
+	WCHAR color[50] = { 0 };
+	WCHAR size[50] = { 0 };
+	GetPrivateProfileString(L"VisualStyles", L"ColorStyle", L"NormalColor", color, ARRAYSIZE(color), themePath);
+	GetPrivateProfileString(L"VisualStyles", L"Size", L"NormalSize", size, ARRAYSIZE(size), themePath);
+
+	if (!SelectVisualStyle(PathFileExists(path) ? path : L"(classic)", color, size))
 	{
 		ShellMessageBox(g_hinst, m_hWnd, MAKEINTRESOURCE(3013), MAKEINTRESOURCE(3012), MB_OK | MB_ICONERROR);
 		return 0;
@@ -213,6 +230,46 @@ BOOL CThemeDlgProc::OnSave(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 		WritePrivateProfileString(L"Theme", L"DisplayName", themeName, ofn.lpstrFile);
 		WritePrivateProfileString(L"Theme", L"ThemeId", NULL, ofn.lpstrFile);
 
+		if (selectedTheme->customWallpaperSelection)
+		{
+			WritePrivateProfileString(L"Control Panel\\Desktop", L"Wallpaper", selectedTheme->wallpaperPath.c_str(), ofn.lpstrFile);
+		}
+
+		if (selectedTheme->posChanged != -1)
+		{
+			BOOL tile = selectedTheme->posChanged == DWPOS_TILE;
+			int mode = 0;
+
+			switch (selectedTheme->posChanged)
+			{
+				case DWPOS_CENTER:
+				case DWPOS_TILE: 
+					mode = 0;
+					break;
+				case DWPOS_STRETCH:
+					mode = 2;
+					break;
+				case DWPOS_FIT:
+					mode = 6;
+					break;
+				case DWPOS_FILL:
+					mode = 10;
+					break;
+				case DWPOS_SPAN:
+					mode = 22;
+					break;
+			}
+
+			WritePrivateProfileString(L"Control Panel\\Desktop", L"TileWallpaper", std::to_wstring(tile).c_str(), ofn.lpstrFile);
+			WritePrivateProfileString(L"Control Panel\\Desktop", L"WallpaperStyle", std::to_wstring(mode).c_str(), ofn.lpstrFile);
+		}
+		if (selectedTheme->customMsstyleSelection)
+		{
+			WritePrivateProfileString(L"VisualStyles", L"Path", selectedTheme->szMsstylePath.c_str(), ofn.lpstrFile);
+			WritePrivateProfileString(L"VisualStyles", L"ColorStyle", selectedTheme->szColorName.c_str(), ofn.lpstrFile);
+			WritePrivateProfileString(L"VisualStyles", L"Size", selectedTheme->szSizeName.c_str(), ofn.lpstrFile);
+		}
+
 		// copy to localappdata to make it visible to thememanager
 		PWSTR localAppData = nullptr;
 		SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &localAppData);
@@ -246,7 +303,7 @@ BOOL CThemeDlgProc::OnApply()
 		apply_flags |= THEMETOOL_APPLY_FLAG_IGNORE_COLOR;
 
 	// apply metrics
-	if (!selectedTheme->fThemePgMsstyleUpdate)
+	if (!selectedTheme->customMsstyleSelection)
 	{
 		SetSystemVisualStyle(selectedTheme->szMsstylePath.c_str(),
 			selectedTheme->szColorName.c_str(), selectedTheme->szSizeName.c_str(), AT_SET_METRICS);
@@ -295,13 +352,14 @@ BOOL CThemeDlgProc::OnSetActive()
 		}
 
 		HBITMAP ebmp = nullptr;
+		bool bRefreshThemes = selectedTheme->fThemePgMsstyleUpdate && !m_bThemeChanged;
 		if (SUCCEEDED(pWndPreview->GetUpdatedPreviewImage(wnd, theme, &ebmp, UPDATE_WINDOW)))
 		{
 			SetBitmap(hPreview, ebmp);
 			selectedTheme->fThemePgMsstyleUpdate = false;
 		}
 
-		pThemeManager->RefreshAsync(m_hWnd, WM_THEME_REFRESH_DONE);
+		if (bRefreshThemes) pThemeManager->RefreshAsync(m_hWnd, WM_THEME_REFRESH_DONE);
 	}
 
 	_TerminateProcess(pi);
@@ -387,6 +445,7 @@ void CThemeDlgProc::UpdateThemeInfo(LPWSTR ws)
 	selectedTheme->posChanged = -1;
 	selectedTheme->useDesktopColor = false;
 	selectedTheme->fThemePgMsstyleUpdate = false;
+	selectedTheme->customMsstyleSelection = false;
 }
 
 void CThemeDlgProc::OpenMoreThemesOnline()

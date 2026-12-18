@@ -415,8 +415,7 @@ BOOL CBackgroundDlgProc::OnApply()
 
 	if (selectedTheme->posChanged != -1)
 	{
-		int index = ComboBox_GetCurSel(hPosCombobox);
-		pDesktopWallpaper->SetPosition((DESKTOP_WALLPAPER_POSITION)index);
+		pDesktopWallpaper->SetPosition((DESKTOP_WALLPAPER_POSITION)selectedTheme->posChanged);
 		selectedTheme->posChanged = -1;
 		changed = true;
 	}

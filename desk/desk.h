@@ -61,6 +61,7 @@ struct THEMEINFO
 	std::wstring wallpaperPath;
 	COLORREF newColor;
 	bool customWallpaperSelection = false;
+	bool customMsstyleSelection = false;
 	int posChanged = -1;
 	bool useDesktopColor = false;
 	bool updateWallThemesPg = false;
