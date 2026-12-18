@@ -222,7 +222,6 @@ BOOL CBackgroundDlgProc::OnBgSizeChange(UINT code, UINT id, HWND hWnd, BOOL& bHa
 
 BOOL CBackgroundDlgProc::OnBrowse(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 {
-	LPWSTR path = NULL;
 	wchar_t szFile[MAX_PATH];
 	OPENFILENAME ofn = { sizeof(ofn) };
 	ofn.hwndOwner = m_hWnd;
@@ -238,12 +237,7 @@ BOOL CBackgroundDlgProc::OnBrowse(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 
 	if (GetOpenFileName(&ofn) == TRUE)
 	{
-		path = ofn.lpstrFile;
-	}
-
-	if (path && lstrlen(path) != 0)
-	{
-		int inde = AddItem(hListView, ListView_GetItemCount(hListView), path);
+		int inde = AddItem(hListView, ListView_GetItemCount(hListView), ofn.lpstrFile);
 		ListView_SetItemState(hListView, -1, 0, LVIS_SELECTED);
 		ListView_SetItemState(hListView, inde, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
 		ListView_EnsureVisible(hListView, inde, FALSE);

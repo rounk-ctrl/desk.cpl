@@ -3,6 +3,7 @@
 #include "wndprvw.h"
 
 #define THEME_ITEM_ONLINE -2
+#define THEME_ITEM_BROWSE -3
 
 class CThemeDlgProc
     : public WTL::CPropertyPageImpl<CThemeDlgProc>
@@ -37,7 +38,8 @@ private:
     void ReloadThemeList(LPWSTR customTheme = NULL);
     void UpdateThemeInfo(LPWSTR ws);
     void OpenMoreThemesOnline();
-    bool IsThemePack(LPWSTR pszPath);
+    void OpenBrowse();
+    bool IsCustomTheme(LPWSTR pszPath);
 
     /// variables
     HWND hCombobox;

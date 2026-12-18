@@ -46,6 +46,8 @@ BOOL CThemeDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& 
 	int onlineIdx = ComboBox_AddString(hCombobox, CString(MAKEINTRESOURCE(2015)));
 	ComboBox_SetItemData(hCombobox, onlineIdx, THEME_ITEM_ONLINE);
 #endif 
+	int browseIdx = ComboBox_AddString(hCombobox, CString(MAKEINTRESOURCE(2010)));
+	ComboBox_SetItemData(hCombobox, browseIdx, THEME_ITEM_BROWSE);
 
 	// select current theme in combobox
 	int currThem = 0;
@@ -54,7 +56,7 @@ BOOL CThemeDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& 
 	m_nPrevThemeSel = currThem;
 
 	LPARAM itemData = ComboBox_GetItemData(hCombobox, currThem);
-	::EnableWindow(GetDlgItem(1108), IsThemePack((LPWSTR)itemData));
+	::EnableWindow(GetDlgItem(1108), IsCustomTheme((LPWSTR)itemData));
 
 	pThemeManager->GetTheme(currThem, &currentITheme);
 
@@ -119,9 +121,14 @@ BOOL CThemeDlgProc::OnThemeComboboxChange(UINT code, UINT id, HWND hWnd, BOOL& b
 		OpenMoreThemesOnline();
 		return 0;
 	}
+	else if (itemData == THEME_ITEM_BROWSE)
+	{
+		OpenBrowse();
+		return 0;
+	}
 	else
 	{
-		::EnableWindow(GetDlgItem(1108), IsThemePack((LPWSTR)itemData));
+		::EnableWindow(GetDlgItem(1108), IsCustomTheme((LPWSTR)itemData));
 	}
 
 	m_nPrevThemeSel = index;
@@ -281,7 +288,7 @@ BOOL CThemeDlgProc::OnSave(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 		CopyFile(ofn.lpstrFile, szLocalTheme, FALSE);
 		pThemeManager->Refresh();
 		ReloadThemeList(szLocalTheme);
-		::EnableWindow(GetDlgItem(1108), IsThemePack((LPWSTR)szLocalTheme));
+		::EnableWindow(GetDlgItem(1108), IsCustomTheme((LPWSTR)szLocalTheme));
 	}
 
 	return 0;
@@ -460,7 +467,52 @@ void CThemeDlgProc::OpenMoreThemesOnline()
 	);
 }
 
-bool CThemeDlgProc::IsThemePack(LPWSTR pszPath)
+void CThemeDlgProc::OpenBrowse()
+{
+	WCHAR szFilter[MAX_PATH] = { 0 };
+	LoadString(g_hinst, 2033, szFilter, MAX_PATH);
+
+	wchar_t szFile[MAX_PATH];
+	OPENFILENAME ofn = { sizeof(ofn) };
+	ofn.hwndOwner = m_hWnd;
+	ofn.lpstrFile = szFile;
+	ofn.lpstrFile[0] = '\0';
+	ofn.nMaxFile = sizeof(szFile);
+	ofn.lpstrFilter = szFilter;
+	ofn.nFilterIndex = 1;
+	ofn.lpstrFileTitle = NULL;
+	ofn.nMaxFileTitle = 0;
+	ofn.lpstrInitialDir = NULL;
+	ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
+
+	if (GetOpenFileName(&ofn) == TRUE)
+	{
+		LPWSTR themeName = StrDup(PathFindFileName(ofn.lpstrFile));
+		PathRemoveExtension(themeName);
+
+		// copy to localappdata to make it visible to thememanager
+		PWSTR localAppData = nullptr;
+		SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &localAppData);
+
+		WCHAR szLocalTheme[MAX_PATH] = { 0 };
+		StringCchPrintfW(szLocalTheme, MAX_PATH, L"%s\\Microsoft\\Windows\\Themes\\%s.theme", localAppData, themeName);
+		CoTaskMemFree(localAppData);
+
+		CopyFile(ofn.lpstrFile, szLocalTheme,FALSE);
+		pThemeManager->Refresh();
+		ReloadThemeList(szLocalTheme);
+		::EnableWindow(GetDlgItem(1108), IsCustomTheme((LPWSTR)szLocalTheme));
+
+		BOOL f;
+		OnThemeComboboxChange(0, 0, 0, f);
+	}
+	else
+	{
+		ComboBox_SetCurSel(hCombobox, m_nPrevThemeSel);
+	}
+}
+
+bool CThemeDlgProc::IsCustomTheme(LPWSTR pszPath)
 {
 	WCHAR szPath[MAX_PATH];
 	PWSTR localAppData;
