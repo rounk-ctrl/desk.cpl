@@ -35,11 +35,7 @@ BOOL CScrSaverDlgProc::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOO
 	bmp = MonitorAsBmp(GETSIZE(energySize), IDB_BITMAP2, RGB(255, 204, 204));
 	SetBitmap(hEnergy, bmp);
 
-
-	WCHAR szText[20];
-	LoadString(g_hThemeUI, 2022, szText, ARRAYSIZE(szText));
-
-	ComboBox_AddString(hScrCombo, szText);
+	ComboBox_AddString(hScrCombo, CString(MAKEINTRESOURCE(2022)));
 	AddScreenSavers(hScrCombo);
 
 	WCHAR path[MAX_PATH];

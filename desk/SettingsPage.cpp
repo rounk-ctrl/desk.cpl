@@ -215,6 +215,30 @@ BOOL CSettingsDlgProc::OnPrimaryClicked(UINT code, UINT id, HWND hWnd, BOOL& bHa
 	return 0;
 }
 
+BOOL CSettingsDlgProc::OnTroubleshoot(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
+{
+	DWORD cbData = 0;
+	DWORD type = 0;
+	WCHAR path[MAX_PATH] = L"https://support.microsoft.com/en-us/windows/troubleshoot-external-monitor-connections-in-windows-10-5b46f4a4-9634-06bb-7622-f960facdfd49";
+
+	LONG status = RegGetValue(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Control Panel\\Cpls\\desk.cpl",
+		L"TroubleshootUrl", RRF_RT_REG_SZ, &type, nullptr, &cbData);
+	if (status == ERROR_SUCCESS)
+	{
+		wchar_t* buffer = (wchar_t*)malloc(cbData);
+		status = RegGetValue(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Control Panel\\Cpls\\desk.cpl",
+			L"TroubleshootUrl", RRF_RT_REG_SZ, &type, buffer, &cbData);
+
+		if (status == ERROR_SUCCESS && buffer)
+		{
+			lstrcpy(path, buffer);
+			free(buffer);
+		}
+	}
+	ShellExecute(m_hWnd, L"open", path, nullptr, nullptr, SW_SHOWNORMAL);
+	return 0;
+}
+
 BOOL CSettingsDlgProc::OnIdentify(UINT code, UINT id, HWND hWnd, BOOL& bHandled)
 {
 	HINSTANCE hInst = (HINSTANCE)&__ImageBase;

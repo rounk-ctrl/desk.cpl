@@ -457,14 +457,25 @@ void CThemeDlgProc::UpdateThemeInfo(LPWSTR ws)
 
 void CThemeDlgProc::OpenMoreThemesOnline()
 {
-	ShellExecute(
-		m_hWnd,
-		L"open",
-		L"https://support.microsoft.com/windows/desktop-themes-94880287-6046-1d35-6d2f-35dee759701e",
-		nullptr,
-		nullptr,
-		SW_SHOWNORMAL
-	);
+	DWORD cbData = 0;
+	DWORD type = 0;
+	WCHAR path[MAX_PATH] = L"https://support.microsoft.com/windows/desktop-themes-94880287-6046-1d35-6d2f-35dee759701e";
+
+	LONG status = RegGetValue(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Control Panel\\Cpls\\desk.cpl",
+		L"MoreThemesUrl", RRF_RT_REG_SZ, &type, nullptr, &cbData);
+	if (status == ERROR_SUCCESS)
+	{
+		wchar_t* buffer = (wchar_t*)malloc(cbData);
+		status = RegGetValue(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Control Panel\\Cpls\\desk.cpl",
+			L"MoreThemesUrl", RRF_RT_REG_SZ, &type, buffer, &cbData);
+
+		if (status == ERROR_SUCCESS && buffer)
+		{
+			lstrcpy(path, buffer);
+			free(buffer);
+		}
+	}
+	ShellExecute(m_hWnd, L"open", path, nullptr, nullptr, SW_SHOWNORMAL);
 }
 
 void CThemeDlgProc::OpenBrowse()
