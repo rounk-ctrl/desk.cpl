@@ -1,25 +1,31 @@
 # desk.cpl
+
 The classic themes applet from Windows XP.
 
-## To-do
+## Registry stuff
+
+All registry stuff are stored under this registry key: 
+```
+HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Control Panel\Cpls\desk.cpl
+```
+- `HideMsstyles`: Multi-String- Absolute/Relative paths of the .msstyle files u want to hide in Appearance page.
+- `TroubleshootUrl`: String- URL which should open when "Troubleshoot" button is clicked in Settings page.
+- `MoreThemesUrl`: String- URL which should open when "More Themes Online" option is selected in Themes page.
+
+## Progress
+
 - [x] Themes page
-    - [ ] "Save As" and "Delete" buttons
-    - [ ] Loading custom `.theme` files (browse)
 - [x] Desktop page
-    - [x] Render wallpaper position in the preview
-    - [x] "Customize Desktop" (recreate ?)
+  - [ ] "Customize Desktop" recreate
 - [x] Screen Saver page
 - [x] Appearance page
-    - [ ] Save custom schemes (?)
-    - [x] Effects dialog
-        - [ ] Detect large icons
-    - [x] Advanced dialog
-        - [ ] Detect clicks on the preview, and select item accordingly
-- [ ] Settings page
-    - [ ] Implement preview
+  - [ ] Save custom schemes (?)
+  - [x] Effects dialog
+  - [x] Advanced dialog
+- [x] Settings page
+  - [ ] Enable/disable multiple monitors (extend)
+  - [ ] Rearrange monitors in preview
 
 ## Images
 
-<img width="533" height="547" alt="{61341FC7-B64E-4A86-B384-15BC3182255A}" src="https://github.com/user-attachments/assets/9075e209-fd54-4842-ab1f-cc553151ef11" />
-
-<img width="599" height="646" alt="image2" src="https://github.com/user-attachments/assets/ccc3f955-6220-416d-9c51-7f9cd2cd7c5d" />
+![61341FC7B64E4A86B38415BC3182255A](https://github.com/user-attachments/assets/9075e209-fd54-4842-ab1f-cc553151ef11)
